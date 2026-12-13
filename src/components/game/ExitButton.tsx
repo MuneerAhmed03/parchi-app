@@ -6,24 +6,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useWebSocketContext } from "@/context/RoomContext";
-import { useGameContext } from "@/context/GameContext";
+import { useRoom } from "@/context/SessionProvider";
 
 export default function ExitButton() {
-  const router = useRouter();
-  const { sendMessage } = useWebSocketContext();
-  const { roomId, playerId } = useGameContext();
-
-  const handleExit = () => {
-    sendMessage({
-      type: "room_exit",
-      roomId,
-      playerId,
-    });
-    router.push("/");
-  };
-
+  const { leave, pending } = useRoom();
   return (
     <Dialog>
       <DialogTrigger className="fixed top-2 right-2 md:top-4 md:right-4 bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg hover:bg-white transition-all duration-300 hover:shadow-xl z-50">
@@ -41,7 +27,8 @@ export default function ExitButton() {
           </p>
           <div className="flex justify-center gap-4">
             <button
-              onClick={handleExit}
+              disabled={pending}
+              onClick={leave}
               className="px-6 py-2 bg-red-500 text-white rounded-full font-bold hover:bg-red-600 transition-all duration-300"
             >
               Yes
@@ -54,4 +41,4 @@ export default function ExitButton() {
       </DialogContent>
     </Dialog>
   );
-} 
+}
