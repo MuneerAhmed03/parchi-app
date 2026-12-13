@@ -20,6 +20,10 @@ import { Toaster, toast } from 'react-hot-toast';
 import HelpModal from "@/components/HelpModal";
 
 export default function Home() {
+  return <React.Suspense fallback={<p>Loading room…</p>}><RoomEntry /></React.Suspense>;
+}
+
+function RoomEntry() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const roomIdParam = searchParams.get("join");
