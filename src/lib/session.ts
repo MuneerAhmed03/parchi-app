@@ -39,10 +39,12 @@ export function retryDelay(attempt:number) {
 
 export async function enter(playerName:string, roomId?:string) {
   const path = roomId === undefined ? '/create-room' : '/join-room';
-  const response = await fetch(endpoint(path,location.origin), {
-    method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(10000),
+  const requestId = Array.from(crypto.getRandomValues(new Uint8Array(32)),byte => byte.toString(16).padStart(2,'0')).join('');
+  const request = () => fetch(endpoint(path,location.origin), {
+    method:'POST', headers:{'Content-Type':'application/json','Idempotency-Key':requestId}, signal:AbortSignal.timeout(10000),
     body:JSON.stringify({playerName:playerName.trim(),roomId:roomId?.trim().toUpperCase()}),
   });
+  const response = await request().catch(request);
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new Error(body?.message || 'Server unavailable. Please try again.');
   return session(body);
