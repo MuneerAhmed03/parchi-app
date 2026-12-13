@@ -1,28 +1,55 @@
 "use client";
-import { useState } from 'react';
-import {PlayerCard} from './PlayerCard';
-import {Card} from './card';
-import {useRoom} from '@/context/SessionProvider';
-import WinnerModal from './winner-modal';
-import ExitButton from './ExitButton';
-import HelpModal from '../HelpModal';
+import { useState } from "react";
+import { PlayerCard } from "./PlayerCard";
+import { Card } from "./card";
+import { useRoom } from "@/context/SessionProvider";
+import WinnerModal from "./winner-modal";
+import ExitButton from "./ExitButton";
+import HelpModal from "../HelpModal";
 
-const positions = ['left','top','right'] as const;
+const positions = ["left", "top", "right"] as const;
 export default function GameTable() {
-  const {snapshot:gameState,send,pending,leave} = useRoom();
-  const [selection,setSelection] = useState<{id:string;version:number}|null>(null);
-  if (!gameState || gameState.phase === 'lobby') return null;
-  const {players,playerIndex,hand:cards,phase,winner,version} = gameState;
-  const board = [...players.slice(playerIndex),...players.slice(0,playerIndex)];
+  const { snapshot: gameState, send, pending, leave } = useRoom();
+  const [selection, setSelection] = useState<{
+    id: string;
+    version: number;
+  } | null>(null);
+  if (!gameState || gameState.phase === "lobby") return null;
+  const {
+    players,
+    playerIndex,
+    hand: cards,
+    phase,
+    winner,
+    version,
+  } = gameState;
+  const board = [
+    ...players.slice(playerIndex),
+    ...players.slice(0, playerIndex),
+  ];
   const selectedCard = selection?.version === version ? selection.id : null;
-  const canPlay = phase === 'playing' && !pending && gameState.currentPlayerIndex === playerIndex;
-  const isWinning = phase === 'playing' && cards.length === 4 && cards.every(card => card.title === cards[0].title);
-  const missing = players.filter(player => !player.isConnected);
+  const canPlay =
+    phase === "playing" &&
+    !pending &&
+    gameState.currentPlayerIndex === playerIndex;
+  const isWinning =
+    phase === "playing" &&
+    cards.length === 4 &&
+    cards.every((card) => card.title === cards[0].title);
+  const missing = players.filter((player) => !player.isConnected);
   return (
     <div>
-      {phase === 'paused' && <div role="status" className="fixed top-1/3 z-40 bg-white rounded-lg p-3 left-1/2 -translate-x-1/2 text-center">
-        Paused · Room {gameState.roomId} · Waiting for {missing.map(player => player.vacant ? 'a replacement' : player.name).join(', ')}
-      </div>}
+      {phase === "paused" && (
+        <div
+          role="status"
+          className="fixed top-1/3 z-40 bg-white rounded-lg p-3 left-1/2 -translate-x-1/2 text-center"
+        >
+          Paused · Room {gameState.roomId} · Waiting for{" "}
+          {missing
+            .map((player) => (player.vacant ? "a replacement" : player.name))
+            .join(", ")}
+        </div>
+      )}
       <ExitButton />
       <HelpModal />
       <div
@@ -54,7 +81,7 @@ export default function GameTable() {
         {board.slice(1).map((player, index) => {
           const isCurrentPlayer = gameState
             ? (gameState.currentPlayerIndex - gameState.playerIndex + 4) % 4 ===
-            index + 1
+              index + 1
             : false;
 
           return (
@@ -76,7 +103,9 @@ export default function GameTable() {
   "
         >
           <button
-            onClick={() => selectedCard && send({type:'play_card',cardId:selectedCard})}
+            onClick={() =>
+              selectedCard && send({ type: "play_card", cardId: selectedCard })
+            }
             className="
       bg-white/90
       backdrop-blur-sm
@@ -104,7 +133,8 @@ export default function GameTable() {
           </button>
 
           <button
-            disabled={pending} onClick={() => send({type:'claim_win'})}
+            disabled={pending}
+            onClick={() => send({ type: "claim_win" })}
             className={`
       mb-6
       bg-gradient-to-r
@@ -168,15 +198,19 @@ export default function GameTable() {
               selected={card.id === selectedCard}
               isTurn={canPlay}
               onClick={() => {
-                setSelection(card.id === selectedCard ? null : {id:card.id,version});
+                setSelection(
+                  card.id === selectedCard ? null : { id: card.id, version },
+                );
               }}
             />
           ))}
 
           {gameState?.currentPlayerIndex != gameState?.playerIndex && (
-            <div className="
+            <div
+              className="
             absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap
-          ">
+          "
+            >
               <span className="bg-slate-200 text-black text-xs px-2 py-1 rounded-full animate-bounce">
                 Wait for your turn
               </span>
@@ -184,11 +218,11 @@ export default function GameTable() {
           )}
         </div>
         <WinnerModal
-          isOpen={phase === 'finished'}
-          winnerName={winner || ''}
+          isOpen={phase === "finished"}
+          winnerName={winner || ""}
           onClose={leave}
           canRestart={playerIndex === 0 && !missing.length && !pending}
-          onPlayAgain={() => send({type:'restart'})}
+          onPlayAgain={() => send({ type: "restart" })}
         />
       </div>
     </div>

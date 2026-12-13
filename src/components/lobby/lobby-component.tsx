@@ -1,16 +1,21 @@
 "use client";
-import UserCard from './user-card';
-import Header from './header';
-import StatusBar from './status-bar';
-import {useRoom} from '@/context/SessionProvider';
-import HelpModal from '../HelpModal';
+import UserCard from "./user-card";
+import Header from "./header";
+import StatusBar from "./status-bar";
+import { useRoom } from "@/context/SessionProvider";
+import HelpModal from "../HelpModal";
 
 const LobbyComponent = () => {
-  const {snapshot,leave} = useRoom();
-  if (!snapshot || snapshot.phase !== 'lobby') return null;
-  const playerSlots = Array.from({length:4},(_,index) => snapshot.players[index]);
-  const ready = snapshot.players.filter(player => player.isConnected && player.title).length;
-  const tilt = [-2,1,2,-1];
+  const { snapshot, leave } = useRoom();
+  if (!snapshot || snapshot.phase !== "lobby") return null;
+  const playerSlots = Array.from(
+    { length: 4 },
+    (_, index) => snapshot.players[index],
+  );
+  const ready = snapshot.players.filter(
+    (player) => player.isConnected && player.title,
+  ).length;
+  const tilt = [-2, 1, 2, -1];
 
   return (
     <div className="bg-[#ffa726] px-3 py-5 flex flex-col justify-around gap-5 overflow-hidden w-screen h-screen">
@@ -21,11 +26,12 @@ const LobbyComponent = () => {
           player ? (
             <UserCard
               key={player.id}
-              playerName={player.isConnected ? player.name : player.name + ' (offline)'}
+              playerName={
+                player.isConnected ? player.name : player.name + " (offline)"
+              }
               playerStatus={player.title}
               tilt={tilt[index]}
               isCurrentPlayer={index === snapshot.playerIndex}
-
             />
           ) : (
             <UserCard

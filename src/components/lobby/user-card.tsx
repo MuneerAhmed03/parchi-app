@@ -8,7 +8,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {useRoom} from '@/context/SessionProvider';
+import { useRoom } from "@/context/SessionProvider";
 import { CrayonAvatar as Avatar } from "../Avatar";
 
 export interface UserCardProps {
@@ -27,14 +27,14 @@ const UserCard: FC<UserCardProps> = ({
   isCurrentPlayer,
 }) => {
   const [title, setTitle] = useState<string | null>(playerStatus);
-  const {send,pending} = useRoom();
+  const { send, pending } = useRoom();
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setTitle(event.target.value);
   };
 
   const handleButtonClick = () => {
-    if (title?.trim()) send({type:'submit_title',title});
+    if (title?.trim()) send({ type: "submit_title", title });
   };
 
   const cardStyle = {
@@ -60,9 +60,7 @@ const UserCard: FC<UserCardProps> = ({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {playerName && 
-        <Avatar name={playerName} className="w-12 h-12"/>
-      }
+      {playerName && <Avatar name={playerName} className="w-12 h-12" />}
       <p className="font-bold text-lg md:text-xl font-pencil">
         {playerName || "Waiting for the user"}
       </p>
@@ -83,14 +81,19 @@ const UserCard: FC<UserCardProps> = ({
                   </DialogTitle>
                   <div className="grid gap-4 place-items-center py-4">
                     <Input
-                      id="title" maxLength={32}
+                      id="title"
+                      maxLength={32}
                       className="w-full font-semibold text-center"
                       value={title || ""}
                       onChange={handleChange}
                       autoComplete="off"
                       aria-autocomplete="none"
                     />
-                    <button className="w-full" disabled={pending || !title?.trim()} onClick={handleButtonClick}>
+                    <button
+                      className="w-full"
+                      disabled={pending || !title?.trim()}
+                      onClick={handleButtonClick}
+                    >
                       Submit
                     </button>
                   </div>

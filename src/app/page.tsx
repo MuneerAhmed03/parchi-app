@@ -10,17 +10,21 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import React, { useEffect, useState } from 'react';
-import { useRoom } from '@/context/SessionProvider';
-import { useSearchParams } from 'next/navigation';
+import React, { useEffect, useState } from "react";
+import { useRoom } from "@/context/SessionProvider";
+import { useSearchParams } from "next/navigation";
 import HelpModal from "@/components/HelpModal";
 
 export default function Home() {
-  return <React.Suspense fallback={<p>Loading room…</p>}><RoomEntry /></React.Suspense>;
+  return (
+    <React.Suspense fallback={<p>Loading room…</p>}>
+      <RoomEntry />
+    </React.Suspense>
+  );
 }
 
 function RoomEntry() {
-  const {enterRoom,pending} = useRoom();
+  const { enterRoom, pending } = useRoom();
   const searchParams = useSearchParams();
   const roomIdParam = searchParams.get("join");
   const [isJoinRoom, setIsJoinRoom] = useState(false);
@@ -33,10 +37,9 @@ function RoomEntry() {
   });
   useEffect(() => {
     if (roomIdParam) {
-
       setJoinRoomForm((prev) => ({
-        ...prev, 
-        roomId: roomIdParam
+        ...prev,
+        roomId: roomIdParam,
       }));
       setIsJoinRoom(true);
     }
@@ -59,14 +62,13 @@ function RoomEntry() {
     };
 
   const handleCreateRoom = () => enterRoom(createRoomForm.name);
-  const handleJoinRoom = () => enterRoom(joinRoomForm.name,joinRoomForm.roomId);
+  const handleJoinRoom = () =>
+    enterRoom(joinRoomForm.name, joinRoomForm.roomId);
 
   return (
     <div className="min-h-screen flex flex-col">
-
       <HelpModal className="top" />
       <header className="w-full relative flex justify-center items-center py-4">
-
         <div className="relative w-full max-w-[500px] mx-auto">
           <Image
             src={Banner}
@@ -104,7 +106,8 @@ function RoomEntry() {
                       Enter Name
                     </Label>
                     <Input
-                      id="name" maxLength={32}
+                      id="name"
+                      maxLength={32}
                       className="col-span-3"
                       value={createRoomForm.name}
                       onChange={handleInputChange("create", "name")}
@@ -112,8 +115,12 @@ function RoomEntry() {
                       aria-autocomplete="none"
                     />
                   </div>
-                  <button className="w-full" disabled={pending || !createRoomForm.name.trim()} onClick={handleCreateRoom}>
-                    {pending ? 'Creating…' : 'Create Room'}
+                  <button
+                    className="w-full"
+                    disabled={pending || !createRoomForm.name.trim()}
+                    onClick={handleCreateRoom}
+                  >
+                    {pending ? "Creating…" : "Create Room"}
                   </button>
                 </div>
               </DialogContent>
@@ -132,7 +139,8 @@ function RoomEntry() {
                       Enter Name
                     </Label>
                     <Input
-                      id="name" maxLength={32}
+                      id="name"
+                      maxLength={32}
                       className="col-span-3"
                       value={joinRoomForm.name}
                       onChange={handleInputChange("join", "name")}
@@ -145,7 +153,8 @@ function RoomEntry() {
                       Enter Room ID
                     </Label>
                     <Input
-                      id="roomId" maxLength={5}
+                      id="roomId"
+                      maxLength={5}
                       className="col-span-3"
                       value={joinRoomForm.roomId}
                       onChange={handleInputChange("join", "roomId")}
@@ -153,8 +162,16 @@ function RoomEntry() {
                       aria-autocomplete="none"
                     />
                   </div>
-                  <button className="w-full" disabled={pending || !joinRoomForm.name.trim() || !/^[a-z0-9]{5}$/i.test(joinRoomForm.roomId)} onClick={handleJoinRoom}>
-                    {pending ? 'Joining…' : 'Join Room'}
+                  <button
+                    className="w-full"
+                    disabled={
+                      pending ||
+                      !joinRoomForm.name.trim() ||
+                      !/^[a-z0-9]{5}$/i.test(joinRoomForm.roomId)
+                    }
+                    onClick={handleJoinRoom}
+                  >
+                    {pending ? "Joining…" : "Join Room"}
                   </button>
                 </div>
               </DialogContent>
