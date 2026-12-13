@@ -1,121 +1,28 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { PlayerCard } from "@/components/game/PlayerCard";
-import { Card } from "@/components/game/card";
-import { Player, PlayerView } from "@/lib/types";
-import { useWebSocketContext } from "@/context/RoomContext";
-import { useGameContext } from "@/context/GameContext";
-import WinnerModal from "./winner-modal";
-import { Toaster, toast } from 'react-hot-toast';
-import ExitButton from "./ExitButton";
-import HelpModal from "../HelpModal";
+import { useState } from 'react';
+import {PlayerCard} from './PlayerCard';
+import {Card} from './card';
+import {useRoom} from '@/context/SessionProvider';
+import WinnerModal from './winner-modal';
+import ExitButton from './ExitButton';
+import HelpModal from '../HelpModal';
 
-const positions = ["left", "top", "right"];
-
-const checkWinning = (cards: { title: string; id: string }[]) => {
-  return (
-    cards.length === 4 && cards.every((card) => card.title === cards[0].title)
-  );
-};
-
+const positions = ['left','top','right'] as const;
 export default function GameTable() {
-  const { roomId, playerId, currentPlayerView, handlePlayerView,gameStatus } =
-    useGameContext();
-  const {
-    isConnected,
-    messages,
-    sendMessage,
-    lastProcessedEventIndex,
-    updateLastProcessedEventIndex,
-  } = useWebSocketContext();
-
-  const [selectedCard, setSelectedCard] = useState<number | null>(null);
-  const [cards, setCards] = useState<{ title: string; id: string }[]>([]);
-  const [gameState, setGameState] = useState<PlayerView>();
-  const [showWinnerModal, setShowWinnerModal] = useState(false);
-  const [isWinning, setIsWinning] = useState<boolean>(false);
-  const [winner, setWinner] = useState("");
-  const [board, setBoard] = useState<Player[]>([]);
-
-  useEffect(() => {
-    const mountGame = async () => {
-      const playerView = currentPlayerView;
-      if (!playerView) {
-        console.warn("[GameTable] No playerView available during mount");
-        return;
-      }
-
-      const boardSetup = [
-        ...playerView.players.slice(playerView.playerIndex),
-        ...playerView.players.slice(0, playerView.playerIndex),
-      ];
-
-      setBoard(boardSetup);
-      setCards(playerView.hand);
-      setGameState(playerView);
-      setIsWinning(checkWinning(playerView.hand));
-    };
-    mountGame();
-  }, [currentPlayerView]);
-
-  useEffect(() => {
-    if (messages.length > lastProcessedEventIndex + 1) {
-      for (let i = lastProcessedEventIndex + 1; i < messages.length; i++) {
-        const message = messages[i];
-        if (message.type === "gameState") {
-          const updateGameState = message.data;
-          handlePlayerView(updateGameState);
-        } else if (message.type === "game_end") {
-          const winnerName = message.winner;
-          setWinner(winnerName);
-          setShowWinnerModal(true);
-        } else if (message.type === "player_disconnect") {
-          const name = gameState?.players.find(p => p.id === message.data)?.name;
-          toast.error(`${name} Disconnected`, {
-            duration: 3000,
-            position: 'top-center',
-          });
-        } else if (message.type === "game_start") {
-          handlePlayerView(message.data);
-          setShowWinnerModal(false);
-          setWinner("")
-        }
-      }
-      updateLastProcessedEventIndex(messages.length - 1);
-    }
-  }, [messages, lastProcessedEventIndex, updateLastProcessedEventIndex]);
-
-  const handlePass = (cardIndex: number) => {
-    sendMessage({
-      type: "play_card",
-      roomId,
-      playerId,
-      cardIndex,
-    });
-    setSelectedCard(null);
-  };
-  const handleClaimWin = () => {
-    sendMessage({
-      type: "claim_win",
-      roomId,
-      playerId,
-    });
-  };
-
-  const handleRestart = () => {
-    sendMessage({
-      type: "restart",
-      roomId
-    })
-  }
-
-  if(!isConnected || !gameStatus){
-    return;
-  }
-
+  const {snapshot:gameState,send,pending,leave} = useRoom();
+  const [selection,setSelection] = useState<{id:string;version:number}|null>(null);
+  if (!gameState || gameState.phase === 'lobby') return null;
+  const {players,playerIndex,hand:cards,phase,winner,version} = gameState;
+  const board = [...players.slice(playerIndex),...players.slice(0,playerIndex)];
+  const selectedCard = selection?.version === version ? selection.id : null;
+  const canPlay = phase === 'playing' && !pending && gameState.currentPlayerIndex === playerIndex;
+  const isWinning = phase === 'playing' && cards.length === 4 && cards.every(card => card.title === cards[0].title);
+  const missing = players.filter(player => !player.isConnected);
   return (
     <div>
-      <Toaster />
+      {phase === 'paused' && <div role="status" className="fixed top-1/3 z-40 bg-white rounded-lg p-3 left-1/2 -translate-x-1/2 text-center">
+        Paused · Room {gameState.roomId} · Waiting for {missing.map(player => player.vacant ? 'a replacement' : player.name).join(', ')}
+      </div>}
       <ExitButton />
       <HelpModal />
       <div
@@ -169,9 +76,7 @@ export default function GameTable() {
   "
         >
           <button
-            onClick={() =>
-              selectedCard !== null ? handlePass(selectedCard) : undefined
-            }
+            onClick={() => selectedCard && send({type:'play_card',cardId:selectedCard})}
             className="
       bg-white/90
       backdrop-blur-sm
@@ -193,13 +98,13 @@ export default function GameTable() {
       disabled:cursor-not-allowed
       mt-6
     "
-            disabled={selectedCard === null}
+            disabled={!canPlay || selectedCard === null}
           >
             Pass Card
           </button>
 
           <button
-            onClick={handleClaimWin}
+            disabled={pending} onClick={() => send({type:'claim_win'})}
             className={`
       mb-6
       bg-gradient-to-r
@@ -248,7 +153,7 @@ export default function GameTable() {
         mb-8
       "
         >
-          {gameState?.currentPlayerIndex === gameState?.playerIndex && !selectedCard && (
+          {canPlay && !selectedCard && (
             <div className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap">
               <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full animate-bounce">
                 Your Turn!
@@ -256,14 +161,14 @@ export default function GameTable() {
             </div>
           )}
 
-          {cards.map((card, index) => (
+          {cards.map((card) => (
             <Card
-              key={index}
+              key={card.id}
               value={card.title}
-              selected={index === selectedCard}
-              isTurn={gameState?.currentPlayerIndex === gameState?.playerIndex}
+              selected={card.id === selectedCard}
+              isTurn={canPlay}
               onClick={() => {
-                setSelectedCard(index === selectedCard ? null : index);
+                setSelection(card.id === selectedCard ? null : {id:card.id,version});
               }}
             />
           ))}
@@ -279,10 +184,11 @@ export default function GameTable() {
           )}
         </div>
         <WinnerModal
-          isOpen={showWinnerModal}
-          winnerName={winner}
-          onClose={() => setShowWinnerModal(false)}
-          onPlayAgain={handleRestart}
+          isOpen={phase === 'finished'}
+          winnerName={winner || ''}
+          onClose={leave}
+          canRestart={playerIndex === 0 && !missing.length && !pending}
+          onPlayAgain={() => send({type:'restart'})}
         />
       </div>
     </div>

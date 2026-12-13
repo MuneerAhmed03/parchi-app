@@ -10,13 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import React, { useEffect, useReducer, useState } from "react";
-import { useWebSocketContext } from "@/context/RoomContext";
-import { useGameContext } from "@/context/GameContext";
-import { createRoom, joinRoom } from "@/lib/rooms";
-import { useRouter , useSearchParams } from "next/navigation";
-import { PlayerLobby } from "@/lib/types";
-import { Toaster, toast } from 'react-hot-toast';
+import React, { useEffect, useState } from 'react';
+import { useRoom } from '@/context/SessionProvider';
+import { useSearchParams } from 'next/navigation';
 import HelpModal from "@/components/HelpModal";
 
 export default function Home() {
@@ -24,7 +20,7 @@ export default function Home() {
 }
 
 function RoomEntry() {
-  const router = useRouter();
+  const {enterRoom,pending} = useRoom();
   const searchParams = useSearchParams();
   const roomIdParam = searchParams.get("join");
   const [isJoinRoom, setIsJoinRoom] = useState(false);
@@ -35,19 +31,9 @@ function RoomEntry() {
     name: "",
     roomId: "",
   });
-  const {
-    handleConnect,
-    messages,
-    sendMessage,
-    lastProcessedEventIndex,
-    updateLastProcessedEventIndex,
-  } = useWebSocketContext();
-
-  const { handlePlayerId, handleRoomId, handlePlayers,handlePlayerView } = useGameContext();
-
   useEffect(() => {
     if (roomIdParam) {
-      console.log(roomIdParam);
+
       setJoinRoomForm((prev) => ({
         ...prev, 
         roomId: roomIdParam
@@ -72,111 +58,12 @@ function RoomEntry() {
       }
     };
 
-  const handleCreateRoom = async () => {
-    try {
-      const { playerId, roomId } = await createRoom(createRoomForm.name);
-
-      if (!playerId) {
-        throw new Error("Player Id is missing");
-      }
-
-      handleRoomId(roomId);
-      handlePlayerId(playerId);
-
-      handleConnect(roomId)
-        .then(() => {
-          sendMessage({
-            type: "join_room",
-            roomId,
-            playerId,
-          });
-        })
-        .catch((error) => {
-          console.log("ws not connected");
-          return true;
-        });
-    } catch (error) {
-      console.error("Error creating room :", error);
-    }
-  };
-
-  const handleJoinRoom = async () => {
-    try {
-      const success = await joinRoom(joinRoomForm.roomId, joinRoomForm.name);
-
-      if (!success.playerId) {
-        throw new Error("Player Id is missing");
-      }
-
-      handleRoomId(success.roomId);
-      handlePlayerId(success.playerId);
-
-      handleConnect(success.roomId)
-        .then(() => {
-          sendMessage({
-            type: "join_room",
-            roomId: joinRoomForm.roomId,
-            playerId: success.playerId,
-          });
-        })
-        .catch((error) => {
-          console.log("ws not connected");
-          return true;
-        });
-    } catch (error: any) {
-      if (error.message === "Room not found") {
-        toast.error("Room not found. Please check the room ID and try again.", {
-          duration: 3000,
-          position: 'top-center',
-        });
-      } else if (error.message === "Room is full") {
-        toast.error("This room is full. Please try joining another room.", {
-          duration: 3000,
-          position: 'top-center',
-        });
-      } else {
-        toast.error("Failed to join room. Please try again.", {
-          duration: 3000,
-          position: 'top-center',
-        });
-      }
-      console.error("Error joining room:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (messages.length > lastProcessedEventIndex + 1) {
-      for (let i = lastProcessedEventIndex + 1; i < messages.length; i++) {
-        const message = messages[i];
-        if (message.type === "lobby") {
-          setTimeout(() => {}, 1000);
-          //@ts-ignore
-          const updatedPlayers: PlayerLobby[] = message.data?.map((player) => ({
-            playerName: player.name,
-            playerId: player.id,
-            title: player.title,
-          }));
-          handlePlayers(updatedPlayers);
-          router.push("/lobby");
-          updateLastProcessedEventIndex(i);
-          console.log(lastProcessedEventIndex);
-          break;
-        } else if(message.type === "gameState"){
-          handlePlayerView(message.data);
-          updateLastProcessedEventIndex(messages.length - 1);
-          router.push("/game");
-        } 
-        else {
-          console.log("messagefrom page.tsx", message);
-        }
-      }
-      updateLastProcessedEventIndex(messages.length - 1);
-    }
-  }, [messages, lastProcessedEventIndex, updateLastProcessedEventIndex]);
+  const handleCreateRoom = () => enterRoom(createRoomForm.name);
+  const handleJoinRoom = () => enterRoom(joinRoomForm.name,joinRoomForm.roomId);
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Toaster />
+
       <HelpModal className="top" />
       <header className="w-full relative flex justify-center items-center py-4">
 
@@ -217,7 +104,7 @@ function RoomEntry() {
                       Enter Name
                     </Label>
                     <Input
-                      id="name"
+                      id="name" maxLength={32}
                       className="col-span-3"
                       value={createRoomForm.name}
                       onChange={handleInputChange("create", "name")}
@@ -225,8 +112,8 @@ function RoomEntry() {
                       aria-autocomplete="none"
                     />
                   </div>
-                  <button className="w-full" onClick={handleCreateRoom}>
-                    Create Room
+                  <button className="w-full" disabled={pending || !createRoomForm.name.trim()} onClick={handleCreateRoom}>
+                    {pending ? 'Creating…' : 'Create Room'}
                   </button>
                 </div>
               </DialogContent>
@@ -245,7 +132,7 @@ function RoomEntry() {
                       Enter Name
                     </Label>
                     <Input
-                      id="name"
+                      id="name" maxLength={32}
                       className="col-span-3"
                       value={joinRoomForm.name}
                       onChange={handleInputChange("join", "name")}
@@ -254,11 +141,11 @@ function RoomEntry() {
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="roomID" className="text-right font-bold">
+                    <Label htmlFor="roomId" className="text-right font-bold">
                       Enter Room ID
                     </Label>
                     <Input
-                      id="roomId"
+                      id="roomId" maxLength={5}
                       className="col-span-3"
                       value={joinRoomForm.roomId}
                       onChange={handleInputChange("join", "roomId")}
@@ -266,8 +153,8 @@ function RoomEntry() {
                       aria-autocomplete="none"
                     />
                   </div>
-                  <button className="w-full" onClick={handleJoinRoom}>
-                    Join Room
+                  <button className="w-full" disabled={pending || !joinRoomForm.name.trim() || !/^[a-z0-9]{5}$/i.test(joinRoomForm.roomId)} onClick={handleJoinRoom}>
+                    {pending ? 'Joining…' : 'Join Room'}
                   </button>
                 </div>
               </DialogContent>

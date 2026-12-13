@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { WebSocketProvider } from "@/context/RoomContext";
-import { GameContextProvider } from "@/context/GameContext";
-import HelpModal from "@/components/HelpModal";
+import { SessionProvider } from "@/context/SessionProvider";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -25,7 +23,7 @@ const pencilFont = localFont({
 
 export const metadata: Metadata = {
   title: "Parchi App",
-  description: "A sticky notes application",
+  description: "Play a four-player card matching game with friends.",
 };
 
 export default function RootLayout({
@@ -42,12 +40,7 @@ export default function RootLayout({
         className={`
           ${pencilFont.variable} ${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
       >
-        <GameContextProvider>
-          <WebSocketProvider>
-            {children}
-            
-          </WebSocketProvider>
-        </GameContextProvider>
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   );

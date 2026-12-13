@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+
 import React, { FC, useState } from "react";
 import {
   Dialog,
@@ -8,14 +8,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useGameContext } from "@/context/GameContext";
+import {useRoom} from '@/context/SessionProvider';
 import { CrayonAvatar as Avatar } from "../Avatar";
 
 export interface UserCardProps {
   playerName: string | null;
   playerStatus: string | null;
   tilt: number;
-  handleSubmit?: (message: any) => void;
+
   isCurrentPlayer: boolean;
 }
 
@@ -23,27 +23,18 @@ const UserCard: FC<UserCardProps> = ({
   playerName,
   playerStatus,
   tilt,
-  handleSubmit,
+
   isCurrentPlayer,
 }) => {
   const [title, setTitle] = useState<string | null>(playerStatus);
-  const { playerId, roomId } = useGameContext();
+  const {send,pending} = useRoom();
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setTitle(event.target.value);
   };
 
   const handleButtonClick = () => {
-    if (handleSubmit) {
-      handleSubmit({
-        type: "submit_title",
-        data: {
-          title,
-          roomId,
-          playerId,
-        },
-      });
-    }
+    if (title?.trim()) send({type:'submit_title',title});
   };
 
   const cardStyle = {
@@ -92,14 +83,14 @@ const UserCard: FC<UserCardProps> = ({
                   </DialogTitle>
                   <div className="grid gap-4 place-items-center py-4">
                     <Input
-                      id="roomId"
+                      id="title" maxLength={32}
                       className="w-full font-semibold text-center"
                       value={title || ""}
                       onChange={handleChange}
                       autoComplete="off"
                       aria-autocomplete="none"
                     />
-                    <button className="w-full" onClick={handleButtonClick}>
+                    <button className="w-full" disabled={pending || !title?.trim()} onClick={handleButtonClick}>
                       Submit
                     </button>
                   </div>

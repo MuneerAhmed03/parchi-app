@@ -1,21 +1,21 @@
 import { CopyIcon as Copy} from "lucide-react";
 import React from "react";
-import { useGameContext } from "@/context/GameContext";
-import { useWebSocketContext } from "@/context/RoomContext";
-import { Button } from "../ui/button";
-
-const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
+import {useRoom} from '@/context/SessionProvider';
+import {toast} from 'react-hot-toast';
+import { Button } from '../ui/button';
 
 interface headerProps {
   handleLeaveRoom : ()=>void
 }
 
 const Header : React.FC<headerProps> = ({handleLeaveRoom}) => {
-  const { roomId,playerId } = useGameContext();
-  const {sendMessage} =useWebSocketContext()
-
-  const copyRoomId = () =>{
-    navigator.clipboard.writeText(`${BASE_URL}/?join=${roomId}`)
+  const {snapshot,pending} = useRoom();
+  const roomId = snapshot?.roomId;
+  async function copyRoomId() {
+    try {
+      await navigator.clipboard.writeText(location.origin + '/?join=' + roomId);
+      toast.success('Invitation copied');
+    } catch { toast.error('Copy the room ID manually'); }
   }
 
   return (
@@ -36,7 +36,7 @@ const Header : React.FC<headerProps> = ({handleLeaveRoom}) => {
         <Copy className="h-4 w-4" />
         Copy
       </Button>
-      <Button variant="destructive" className="bg-[#d32f2f]" size="sm">
+      <Button disabled={pending} onClick={handleLeaveRoom} variant="destructive" className="bg-[#d32f2f]" size="sm">
         Leave Room
       </Button>
     </div>

@@ -9,10 +9,11 @@ interface WinningModalProps {
   isOpen: boolean
   onClose: () => void
   onPlayAgain: () => void
+  canRestart: boolean
   winnerName: string
 }
 
-export default  function Winnerodal({ isOpen, onClose, onPlayAgain, winnerName }: WinningModalProps) {
+export default  function Winnerodal({ isOpen, onClose, onPlayAgain, canRestart, winnerName }: WinningModalProps) {
   const [windowSize, setWindowSize] = useState({ width: 0, height: 0 })
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export default  function Winnerodal({ isOpen, onClose, onPlayAgain, winnerName }
   }, [])
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="sm:max-w-md bg-[#ffa726] text-card-foreground font-pencil">
         <DialogHeader>
           <DialogTitle className="text-center text-4xl font-bold text-primary animate-pulse">
@@ -41,7 +42,7 @@ export default  function Winnerodal({ isOpen, onClose, onPlayAgain, winnerName }
             </p>
           </div>
           <div className="flex space-x-4">
-            <Button onClick={onPlayAgain} className="px-6 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full shadow-md hover:from-amber-600 hover:to-orange-600 transition-all text-md duration-300 font-medium">Play Again</Button>
+            <Button disabled={!canRestart} onClick={onPlayAgain} className="px-6 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full shadow-md hover:from-amber-600 hover:to-orange-600 transition-all text-md duration-300 font-medium">{canRestart ? 'Play Again' : 'Waiting for host and players'}</Button>
             <span onClick={onClose} className="bg-blue/90
           backdrop-blur-sm
           px-4 md:px-8 
