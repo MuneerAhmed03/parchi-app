@@ -81,6 +81,15 @@ export function SessionProvider({children}:{children:ReactNode}) {
         if (!active()) return;
         try {
           const frame = JSON.parse(event.data);
+          if (frame.type === 'ack') {
+            lock(false);
+            return;
+          }
+          if (frame.type === 'heartbeat') {
+            window.clearTimeout(deadline);
+            deadline = window.setTimeout(() => client.close(),25_000);
+            return;
+          }
           if (frame.type === 'error') {
             lock(false);
             toast.error(frame.message);
@@ -92,10 +101,10 @@ export function SessionProvider({children}:{children:ReactNode}) {
             return;
           }
           window.clearTimeout(deadline);
+          deadline = window.setTimeout(() => client.close(),25_000);
           attempt = 0;
           setSnapshot(previous => latest(previous,frame.data));
           setConnected(true);
-          lock(false);
         } catch { client.close(); }
       };
       client.onclose = event => {
