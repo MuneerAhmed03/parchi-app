@@ -1,0 +1,49 @@
+export type Session = {roomId:string; token:string};
+export type Snapshot = {
+  roomId:string;
+  version:number;
+  round:number;
+  phase:'lobby'|'playing'|'paused'|'finished';
+  winner:string|null;
+  currentPlayerIndex:number;
+  playerIndex:number;
+  hand:{id:string;title:string}[];
+  players:{id:string;name:string;title:string|null;isConnected:boolean;vacant:boolean}[];
+};
+export type Action = {type:'submit_title';title:string} | {type:'play_card';cardId:string} | {type:'claim_win'|'restart'};
+
+export function session(value: unknown): Session {
+  const data = value as Partial<Session> | null;
+  if (typeof data?.roomId !== 'string' || !/^[A-Z0-9]{5}$/.test(data.roomId) ||
+      typeof data.token !== 'string' || !/^[a-f0-9]{64}$/.test(data.token)) throw new Error('Invalid session');
+  return {roomId:data.roomId,token:data.token};
+}
+
+export function endpoint(path:string, origin:string, configured = process.env.NEXT_PUBLIC_API_URL) {
+  const url = new URL(path, configured || origin);
+  if (!['http:','https:'].includes(url.protocol) || (origin.startsWith('https:') && url.protocol !== 'https:')) {
+    throw new Error('Invalid API address');
+  }
+  if (path === '/ws') url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.href;
+}
+
+export function latest(current:Snapshot|null, next:Snapshot) {
+  if (current && (next.roomId !== current.roomId || next.version <= current.version)) return current;
+  return next;
+}
+
+export function retryDelay(attempt:number) {
+  return Math.min(8000, 1000 * 2 ** attempt) + Math.floor(Math.random() * 350);
+}
+
+export async function enter(playerName:string, roomId?:string) {
+  const path = roomId === undefined ? '/create-room' : '/join-room';
+  const response = await fetch(endpoint(path,location.origin), {
+    method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(10000),
+    body:JSON.stringify({playerName:playerName.trim(),roomId:roomId?.trim().toUpperCase()}),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.message || 'Server unavailable. Please try again.');
+  return session(body);
+}
