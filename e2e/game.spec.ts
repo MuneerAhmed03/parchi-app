@@ -18,6 +18,20 @@ async function enter(page: Page, name: string, code?: string) {
   await expect(page).toHaveURL(/\/lobby$/);
 }
 
+test("desktop uses the full notebook for entry and attendance", async ({ page }) => {
+  await page.setViewportSize({ width: 1852, height: 1030 });
+  await page.goto("/");
+  await expect(page.locator(".cover")).toHaveCSS("display", "grid");
+  await fitsScreen(page);
+  expect((await page.locator(".cover").boundingBox())!.width).toBeGreaterThan(1300);
+  await enter(page, "Alice");
+  await expect(page.locator(".register")).toHaveCSS("display", "grid");
+  await fitsScreen(page);
+  expect((await page.locator(".register").boundingBox())!.width).toBeGreaterThan(1300);
+  await page.getByRole("button", { name: "Leave Room" }).click();
+  await expect(page.locator(".cover")).toBeVisible();
+});
+
 test("four tabs deal, pass, restore on reload and leave for a different room", async ({
   browser,
 }) => {

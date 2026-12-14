@@ -28,18 +28,30 @@ function RoomEntry() {
 
   return (
     <main className="notebook cover">
-      <div className="flex items-center justify-between">
+      <div className="cover-heading flex items-center justify-between">
         <span className="red">Games period / 01</span>
         <HelpModal />
       </div>
       <div className="cover-art">
+        <svg className="desktop-doodle cover-sketch" viewBox="0 0 600 470" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M60 86L83 28 95 90 44 50 114 57 59 85M122 40l9-15m2 27 18-7" />
+          <g transform="translate(188 3) scale(.68)">
+            <path d="M461 60l99-35-40 83-18-34-41-14M502 74l58-49-67 44-3 23 15-11" />
+            <path strokeDasharray="4 6" d="M490 94C454 146 397 86 438 75S435 135 386 124" />
+          </g>
+          <path className="red" transform="translate(26 10)" d="M463 425l12-35m1 37 12-35m0 37 12-34m1 36 11-34m-55 22 65-15" />
+        </svg>
         <h1 className="wordmark">Parchi!</h1>
         <p>Four friends. Four matching slips.</p>
         <div className="friends">
           {[0, 1, 2, 3].map((seat) => <Sticker key={seat} seat={seat} />)}
         </div>
+        <div className="desktop-doodle pencil" aria-hidden="true" />
       </div>
-      <div className="grid gap-6 justify-items-center pb-10">
+      <div className="cover-actions grid gap-6 justify-items-center pb-10">
+        <div className="desktop-doodle sample-hand" aria-hidden="true">
+          {[0, 1, 2, 3].map((index) => <div key={index} className="slip"><span>Chai</span></div>)}
+        </div>
         <button className="stamp" onClick={() => setMode("Create")}>Create Room</button>
         <button className="ink-link" onClick={() => setMode("Join")}>Join Room</button>
       </div>

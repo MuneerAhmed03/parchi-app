@@ -15,6 +15,7 @@ export default function LobbyComponent() {
   return (
     <main className="notebook register">
       <NotebookHeader roomId={roomId} round={0} />
+      <section className="attendance">
       <div className="flex items-center justify-between gap-2">
         <h2>Attendance</h2>
         <Invite roomId={roomId} />
@@ -32,6 +33,9 @@ export default function LobbyComponent() {
           );
         })}
       </ol>
+      </section>
+      <section className="lobby-actions">
+      <h2 className="desktop-doodle">Your slip</h2>
       <p role="status">{ready} of 4 ready · Starts when everyone is ready</p>
       {players[playerIndex].title ? <p>Your title: <b>{players[playerIndex].title}</b></p> : (
         <Dialog>
@@ -51,6 +55,7 @@ export default function LobbyComponent() {
         </Dialog>
       )}
       <button className="ink-link" disabled={pending} onClick={leave}>Leave Room</button>
+      </section>
     </main>
   );
 }
