@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "react-hot-toast";
 import { useRoom } from "@/context/SessionProvider";
-import { NotebookHeader, Sticker } from "../Notebook";
+import { Invite, NotebookHeader, Sticker } from "../Notebook";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../ui/dialog";
 
 export default function LobbyComponent() {
@@ -13,21 +12,12 @@ export default function LobbyComponent() {
   const { players, playerIndex, roomId } = snapshot;
   const ready = players.filter((player) => player.isConnected && player.title).length;
 
-  async function invite() {
-    try {
-      await navigator.clipboard.writeText(`${location.origin}/?join=${roomId}`);
-      toast.success("Invitation copied");
-    } catch {
-      toast.error(`Share this room code: ${roomId}`);
-    }
-  }
-
   return (
     <main className="notebook register">
       <NotebookHeader roomId={roomId} round={0} />
       <div className="flex items-center justify-between gap-2">
         <h2>Attendance</h2>
-        <button className="ink-link" onClick={invite}>Copy invite</button>
+        <Invite roomId={roomId} />
       </div>
       <ol>
         {[0, 1, 2, 3].map((seat) => {

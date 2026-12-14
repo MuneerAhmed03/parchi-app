@@ -120,8 +120,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   width: clamp(54px, 18cqw, 88px);
   filter: drop-shadow(2px 2px 0 white) drop-shadow(-2px -1px 0 white) drop-shadow(1px 2px 1px #3a2c1f40);
 }
-.friends img { width: 24%; transform: rotate(-9deg); }
-.friends img:nth-child(even) { transform: rotate(8deg) translateY(-10%); }
+.friends .sticker { width: 24%; transform: rotate(-9deg); }
+.friends .sticker:nth-child(even) { transform: rotate(8deg) translateY(-10%); }
+.celebration .friends { margin: 0 auto; width: 80%; }
+.paper-shower { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.paper-shower i { position: absolute; width: 7px; height: 13px; top: -16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .paper-shower i { animation: fall 1.8s ease-in forwards; }
+  @keyframes fall { to { top: 105%; transform: rotate(540deg); } }
+  .celebration .sticker { animation: cheer .5s ease-out 3 alternate; }
+  .celebration .sticker:nth-child(even) { animation-delay: .16s; }
+  @keyframes cheer { 50% { translate: 0 -14px; } }
+}
+@media (max-width: 370px) {
+  .game .wordmark { font-size: 26px; }
+  .game .room-code { font-size: 14px; margin-right: 0; }
+}
 .register { gap: clamp(14px, 3svh, 34px); text-align: center; }
 .register li {
   display: grid;
@@ -249,7 +263,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     80% { transform: rotate(-8deg) scale(.92); }
   }
 }
-@media (max-height: 700px) {
+@media (max-height: 760px) {
   .book-header { min-height: 60px; }
   .register { gap: 6px; padding-bottom: 8px; }
   .register li { min-height: 56px; padding-block: 3px; }
@@ -271,7 +285,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   }
   .game .book-header { grid-column: 1 / -1; min-height: 0; gap: 1vw; }
   .game .room-code { display: flex; align-items: center; gap: 2vw; font-size: 21px; }
-  .game .wordmark { font-size: min(6vw, 8dvh); }
+  .game .wordmark { font-size: min(5vw, 6.5dvh, 60px); }
   .board { max-height: none; min-height: 430px; }
   .board .sticker { width: clamp(68px, min(10vw, 14dvh), 138px); }
   .seat span { font-size: clamp(18px, 2vw, 26px); padding-inline: 12px; }

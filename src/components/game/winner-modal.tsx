@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
+import { Sticker } from "../Notebook";
 
 interface WinningModalProps {
   isOpen: boolean;
@@ -11,7 +12,19 @@ interface WinningModalProps {
 export default function WinnerModal({ isOpen, onClose, onPlayAgain, canRestart, winnerName }: WinningModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="note text-center">
+      <DialogContent className="note celebration text-center">
+        <div className="paper-shower" aria-hidden="true">
+          {Array.from({ length: 36 }, (_, index) => (
+            <i key={index} style={{
+              left: `${(index * 37) % 100}%`,
+              animationDelay: `${(index * 79) % 1100}ms`,
+              background: ["#ef7953", "#ffcc48", "#4782dc", "#2b956f"][index % 4],
+            }} />
+          ))}
+        </div>
+        <div className="friends" aria-hidden="true">
+          {[0, 1, 2, 3].map((seat) => <Sticker key={seat} seat={seat} />)}
+        </div>
         <div className="stamp victory">THAPP!</div>
         <DialogTitle>{winnerName} wins!</DialogTitle>
         <button className="ink-link" disabled={!canRestart} onClick={onPlayAgain}>

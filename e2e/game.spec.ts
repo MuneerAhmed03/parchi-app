@@ -1,5 +1,12 @@
 import { test, expect, Page } from "@playwright/test";
 
+async function fitsScreen(page: Page) {
+  await expect.poll(() => page.evaluate(() => [
+    document.documentElement.scrollWidth - innerWidth,
+    document.documentElement.scrollHeight - innerHeight,
+  ])).toEqual([0, 0]);
+}
+
 async function enter(page: Page, name: string, code?: string) {
   await page.goto(code ? `/?join=${code}` : "/");
   if (!code) await page.getByRole("button", { name: "Create Room" }).click();
@@ -23,6 +30,10 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
   try {
     await enter(host, "Alice");
     const code = await host.locator("span.font-mono").innerText();
+    await fitsScreen(host);
+    await host.getByRole("button", { name: "Share room" }).click();
+    await expect(host.getByLabel("Invitation link")).toHaveValue(`http://127.0.0.1:13000/?join=${code}`);
+    await host.keyboard.press("Escape");
     for (const [index, page] of pages.slice(1).entries())
       await enter(page, `Friend ${index}`, code);
     await Promise.all(
@@ -35,6 +46,11 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
       }),
     );
     const firstSlip = host.locator("#hand button").first();
+    await expect(host.locator(".seat .sticker")).toHaveCount(4);
+    await expect(host.locator(".game")).toHaveAttribute("data-turn", "mine");
+    await expect(pages[3].locator(".game")).toHaveCSS("display", "grid");
+    await expect(host.locator(".game")).toHaveCSS("display", "flex");
+    await fitsScreen(host);
     await firstSlip.click();
     await expect(firstSlip).toHaveAttribute("aria-pressed", "true");
     await expect(host.getByRole("button", { name: "Pass Card" })).toContainText("Friend 0");
@@ -45,9 +61,11 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
     await host.getByRole("button", { name: "Pass Card" }).click();
     await expect(host.locator("#hand > .relative")).toHaveCount(3);
     await expect(pages[1].locator("#hand > .relative")).toHaveCount(5);
+    await expect(host.locator(".game")).toHaveAttribute("data-turn", "theirs");
+    await expect(pages[1].locator(".seat-bottom")).toHaveAttribute("aria-current", "true");
     for (const page of pages) {
       await expect(page.locator(".seat[aria-current=true]")).toHaveCount(1);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await fitsScreen(page);
       await expect(page.locator("footer button")).toBeInViewport({ ratio: 1 });
     }
     const hand = await host.locator("#hand > .relative").allTextContents();
@@ -67,10 +85,17 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
         player === host ? title !== "Fruit 0" : title === "Fruit 0",
       );
       if (player === host && choice < 0) break;
-      await cards.nth(Math.max(0, choice)).click();
-      await player.getByRole("button", { name: "Pass Card" }).click();
+      if (player === pages[3]) {
+        await player.keyboard.press(String(Math.max(0, choice) + 1));
+        await expect(cards.nth(Math.max(0, choice))).toHaveAttribute("aria-pressed", "true");
+        await player.keyboard.press("Enter");
+      } else {
+        await cards.nth(Math.max(0, choice)).click();
+        await player.getByRole("button", { name: "Pass Card" }).click();
+      }
     }
     await host.getByRole("button", { name: "Claim win" }).click();
+    await expect(host.locator(".celebration .victory")).toHaveText("THAPP!");
     for (const page of pages)
       await expect(page.getByRole("dialog")).toContainText("Alice");
     await expect(
