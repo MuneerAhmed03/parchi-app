@@ -15,7 +15,9 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
   browser,
 }) => {
   const pages = await Promise.all(
-    ["A", "B", "C", "D"].map(() => browser.newPage()),
+    [320, 390, 768, 1280].map((width) =>
+      browser.newPage({ viewport: { width, height: width === 320 ? 568 : 844 } }),
+    ),
   );
   const host = pages[0];
   try {
@@ -32,10 +34,22 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
         await expect(page.locator("#hand > .relative")).toHaveCount(4);
       }),
     );
-    await host.locator("#hand > .relative").first().click();
+    const firstSlip = host.locator("#hand button").first();
+    await firstSlip.click();
+    await expect(firstSlip).toHaveAttribute("aria-pressed", "true");
+    await expect(host.getByRole("button", { name: "Pass Card" })).toContainText("Friend 0");
+    await firstSlip.click();
+    await expect(firstSlip).toHaveAttribute("aria-pressed", "false");
+    await expect(host.locator("#hand [aria-pressed=true]")).toHaveCount(0);
+    await firstSlip.click();
     await host.getByRole("button", { name: "Pass Card" }).click();
     await expect(host.locator("#hand > .relative")).toHaveCount(3);
     await expect(pages[1].locator("#hand > .relative")).toHaveCount(5);
+    for (const page of pages) {
+      await expect(page.locator(".seat[aria-current=true]")).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(page.locator("footer button")).toBeInViewport({ ratio: 1 });
+    }
     const hand = await host.locator("#hand > .relative").allTextContents();
     await host.reload();
     await expect(host.locator("#hand > .relative")).toHaveCount(3);
