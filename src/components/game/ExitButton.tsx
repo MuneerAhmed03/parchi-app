@@ -12,10 +12,10 @@ export default function ExitButton() {
   const { leave, pending } = useRoom();
   return (
     <Dialog>
-      <DialogTrigger className="fixed top-2 right-2 md:top-4 md:right-4 bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg hover:bg-white transition-all duration-300 hover:shadow-xl z-50">
+      <DialogTrigger className="tool" aria-label="Exit game">
         <LogOut className="w-6 h-6 text-red-600" />
       </DialogTrigger>
-      <DialogContent className="bg-white font-pencil max-w-sm mx-auto">
+      <DialogContent className="note">
         <DialogHeader>
           <DialogTitle className="text-xl md:text-2xl font-bold text-center text-primary">
             Exit Game
@@ -29,11 +29,11 @@ export default function ExitButton() {
             <button
               disabled={pending}
               onClick={leave}
-              className="px-6 py-2 bg-red-500 text-white rounded-full font-bold hover:bg-red-600 transition-all duration-300"
+              className="ink-link red"
             >
               Yes
             </button>
-            <DialogTrigger className="px-6 py-2 bg-gray-200 text-gray-700 rounded-full font-bold hover:bg-gray-300 transition-all duration-300">
+            <DialogTrigger className="ink-link">
               No
             </DialogTrigger>
           </div>

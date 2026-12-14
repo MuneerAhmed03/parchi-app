@@ -15,14 +15,16 @@ const geistMono = localFont({
 });
 
 const pencilFont = localFont({
-  src: "/fonts/pencil.ttf",
+  src: [
+    { path: "./fonts/Kalam-Regular.ttf", weight: "400" },
+    { path: "./fonts/Kalam-Bold.ttf", weight: "700" },
+  ],
   variable: "--font-pencil",
-  weight: "100 300 500 900",
   style: "normal",
 });
 
 export const metadata: Metadata = {
-  title: "Parchi App",
+  title: "Parchi! · Last Bench",
   description: "Play a four-player card matching game with friends.",
 };
 
@@ -38,7 +40,7 @@ export default function RootLayout({
       </head>
       <body
         className={`
-          ${pencilFont.variable} ${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
+          ${pencilFont.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <SessionProvider>{children}</SessionProvider>
       </body>

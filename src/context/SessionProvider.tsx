@@ -228,12 +228,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     <Context.Provider value={{ snapshot, pending, enterRoom, send, leave }}>
       <Toaster containerStyle={{ zIndex: 10000 }} />
       {waiting ? (
-        <div className="min-h-screen bg-orange-300 grid place-content-center text-center gap-5">
+        <div className="notebook grid place-content-center text-center gap-5">
           <p role="status">
             {snapshot ? "Reconnecting" : "Connecting"} to room{" "}
             {credentials.roomId}…
           </p>
-          <button className="bg-white p-3 rounded-xl" onClick={reset}>
+          <button className="stamp" onClick={reset}>
             Return home
           </button>
         </div>
