@@ -40,7 +40,7 @@ export default function RootLayout({
       </head>
       <body
         className={`
-          ${pencilFont.variable} ${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
+          ${pencilFont.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <SessionProvider>{children}</SessionProvider>
       </body>

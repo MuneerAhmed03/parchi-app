@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRoom } from "@/context/SessionProvider";
 import { NotebookHeader, Sticker } from "../Notebook";
 import WinnerModal from "./winner-modal";
@@ -12,6 +12,30 @@ const arrows = [
   "M260 54 Q318 61 334 108 L318 96 M334 108 L337 88",
   "M335 218 Q310 279 260 282 L273 270 M260 282 L276 289",
 ];
+
+function Shortcuts({ onPick, onPass, count }: {
+  onPick: (index: number) => void;
+  onPass: () => void;
+  count: number;
+}) {
+  useEffect(() => {
+    function handle(event: KeyboardEvent) {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          document.querySelector('[role="dialog"]') || !window.matchMedia('(min-width: 960px)').matches) return;
+      if (event.key >= '1' && event.key <= '5' && event.key.length === 1) {
+        const index = Number(event.key) - 1;
+        if (index < count) onPick(index);
+      } else if (event.key === 'Enter' && (event.target === document.body ||
+          (event.target instanceof HTMLElement && event.target.closest('.slip')))) {
+        event.preventDefault();
+        onPass();
+      }
+    }
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, [onPick, onPass, count]);
+  return <p className="shortcuts">1–{count} pick a slip · Enter to pass</p>;
+}
 
 export default function GameTable() {
   const { snapshot, send, pending, leave } = useRoom();
@@ -25,15 +49,26 @@ export default function GameTable() {
   const matches = Math.max(...hand.map((card) => hand.filter((other) => other.title === card.title).length));
   const canClaim = phase === "playing" && hand.length === 4 && matches === 4;
   const missing = players.filter((player) => !player.isConnected);
+  function pick(index: number) {
+    const id = hand[index].id;
+    setSelection(selected?.id === id ? null : { id, version });
+  }
+  function pass() {
+    if (selected && canPlay) send({ type: "play_card", cardId: selected.id });
+  }
 
   return (
-    <main className="notebook game">
+    <main className="notebook game" data-turn={phase === "playing" ? (turn === 0 ? "mine" : "theirs") : phase}>
       <NotebookHeader roomId={snapshot.roomId} round={snapshot.round} />
       <section className="board" aria-label="Table">
         <svg viewBox="0 0 400 334" preserveAspectRatio="none" aria-hidden="true">
           <path d="M55 51 L67 17 L73 54 L47 32 L85 33 Z M51 51 L67 18 M305 284 l24 -24 m-27 11 34 5 m-17 -25 3 40 M110 78 Q98 87 101 100 M112 87 Q106 92 107 100" />
-          <path className="red" d="M306 30l-4 24m12-23-4 24m12-23-4 24m12-23-4 24m-30-7 40-14" />
-          {phase === "playing" && <path className="red" d={arrows[turn]} />}
+          <path className="red tally" d="M306 30l-4 24m12-23-4 24m12-23-4 24m12-23-4 24m-30-7 40-14" />
+          <g className="desktop-doodle">
+            <path d="M305 39l56 -20 -25 49 -9 -20 -22 -9 M327 48l34 -29 -40 25 -1 14 9 -6" />
+            <path strokeDasharray="3 5" d="M320 61C314 106 267 78 286 66S296 111 255 95" />
+          </g>
+          {phase === "playing" && <path className="route" d={arrows[turn]} />}
         </svg>
         {players.map((player, seat) => {
           const position = positions[(seat - playerIndex + 4) % 4];
@@ -50,7 +85,10 @@ export default function GameTable() {
             <><b>Your Turn!</b><span>{canClaim ? "Four alike!" : `Pass to ${recipient}`}</span></>
           ) : <><b>{players[currentPlayerIndex].name}</b><span>is playing</span></>}
         </div>
+        <div className="desktop-doodle pencil" aria-hidden="true" />
+        <p className="desktop-doodle reminder">Four of a kind?<br />Call THAPP!</p>
       </section>
+      <aside className="hand-panel">
       {phase === "paused" && <p role="status" className="red text-center">
         Paused · Waiting for {missing.map((player) => player.vacant ? "a replacement" : player.name).join(", ")}
       </p>}
@@ -58,26 +96,28 @@ export default function GameTable() {
         <b>Your hand</b><span className="red -rotate-3">{matches} of 4 match</span>
       </div>
       <div id="hand" aria-label="Your slips">
-        {hand.map((card) => (
+        {hand.map((card, index) => (
           <button key={card.id} className="relative slip" disabled={!canPlay}
             aria-pressed={selected?.id === card.id}
-            onClick={() => setSelection(selected?.id === card.id ? null : { id: card.id, version })}>
+            onClick={() => pick(index)}>
             <span className={card.title.length > 8 ? "long-title" : ""}>{card.title}</span>
           </button>
         ))}
       </div>
       <footer>
         {canClaim && (
-          <button className="stamp" aria-label="Claim win" disabled={pending}
+          <button className="stamp claim" aria-label="Claim win" disabled={pending}
             onClick={() => send({ type: "claim_win" })}>THAPP!</button>
         )}
         {(!canClaim || selected) && (
           <button className="stamp" aria-label="Pass Card" disabled={!canPlay || !selected}
-            onClick={() => selected && send({ type: "play_card", cardId: selected.id })}>
+            onClick={pass}>
             {phase === "paused" ? "Paused" : turn !== 0 ? "Wait for your turn" : selected ? `Pass ${selected.title} to ${recipient}\u00a0→` : "Pick a slip to pass"}
           </button>
         )}
       </footer>
+      {canPlay && <Shortcuts count={hand.length} onPick={pick} onPass={pass} />}
+      </aside>
       <WinnerModal isOpen={phase === "finished"} winnerName={winner || ""} onClose={leave}
         canRestart={playerIndex === 0 && !missing.length && !pending}
         onPlayAgain={() => send({ type: "restart" })} />
