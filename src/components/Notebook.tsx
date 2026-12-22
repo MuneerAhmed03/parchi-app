@@ -44,12 +44,23 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
   const [link, setLink] = useState("");
 
   async function copy() {
+    const field = input.current;
+    if (!field || !link) return;
     try {
       await navigator.clipboard.writeText(link);
       setFeedback("Link copied!");
     } catch {
-      input.current?.select();
-      setFeedback("Copy the selected link using your device’s Copy command.");
+      if (!field.isConnected) return;
+      field.focus({ preventScroll: true });
+      field.select();
+      field.setSelectionRange(0, link.length);
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+      setFeedback(copied ? "Link copied!" : "Copy the selected link using your device’s Copy command.");
     }
   }
 

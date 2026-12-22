@@ -46,8 +46,8 @@ export default function WinnerModal({ snapshot, pending, onExit, onVote }: Winni
             <div className="slip" key={index}><span>{result.title}</span></div>
           ))}
         </div>}
-        <section aria-label="Room scoreboard">
-          <b>Room wins</b>
+        <section aria-label="Leaderboard">
+          <b>Leaderboard</b>
           {players.map((player, seat) => (
             <div key={player.id} className="score-row">
               <Sticker seat={seat} />

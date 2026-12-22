@@ -35,6 +35,25 @@ test("desktop uses the full notebook for entry and attendance", async ({ page })
   await expect(page.locator("#name")).toHaveValue("Alice");
 });
 
+test("copies the invite with and without clipboard.writeText", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await enter(page, "Alice");
+  await page.getByRole("button", { name: "Share room" }).click();
+  const link = await page.getByLabel("Invitation link").inputValue();
+  const copy = page.getByRole("button", { name: "Copy link" });
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await page.evaluate(async () => {
+    await navigator.clipboard.writeText("before fallback");
+    Object.defineProperty(navigator.clipboard, "writeText", { value: undefined });
+  });
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Leave Room" }).click();
+  await expect(page.locator(".cover")).toBeVisible();
+});
+
 test("four tabs deal, pass, restore on reload and leave for a different room", async ({
   browser,
 }) => {
@@ -119,6 +138,7 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
     }
     await host.getByRole("button", { name: "Claim win" }).click();
     await expect(host.locator(".celebration .victory")).toHaveText("THAPP!");
+    await expect(host.getByText("Leaderboard", { exact: true })).toBeVisible();
     await expect(host.getByRole("heading", { name: "Alice wins round 1!" })).toBeFocused();
     for (const page of pages)
       await expect(page.getByRole("dialog")).toContainText("Alice");

@@ -114,7 +114,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .cover { padding-top: 16px; text-align: center; }
 .cover-art { margin: auto 0; padding: 45px 0; }
 .cover-art .wordmark { margin: auto; font-size: min(26cqw, 116px); }
-.cover-art p { transform: rotate(-3deg); font-size: clamp(17px, 6cqw, 26px); }
 .friends { display: flex; justify-content: center; margin-top: 46px; }
 .sticker {
   width: clamp(54px, 18cqw, 88px);
@@ -324,7 +323,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   .cover-heading { border-bottom: 3px double #d87578; font-size: 22px; }
   .cover-art { position: relative; display: grid; align-content: center; margin: 0; min-height: 470px; }
   .cover-art .wordmark { font-size: min(13cqw, 18dvh); }
-  .cover-art p { font-size: min(3cqw, 4dvh); }
   .cover-art .friends { width: min(86%, 76dvh); margin: 6dvh auto 0; }
   .cover-sketch { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
   .cover .pencil { left: 9%; bottom: 12%; }
