@@ -9,6 +9,7 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Toaster, toast } from "react-hot-toast";
+import { unlockAudio } from "@/lib/sound";
 import {
   Action,
   endpoint,
@@ -45,6 +46,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const socket = useRef<WebSocket | null>(null);
   const locked = useRef(false);
   const commandTimer = useRef<number>();
+
+  useEffect(() => {
+    window.addEventListener("pointerup", unlockAudio);
+    window.addEventListener("keydown", unlockAudio);
+    return () => {
+      window.removeEventListener("pointerup", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+    };
+  }, []);
 
   function lock(value: boolean) {
     window.clearTimeout(commandTimer.current);
@@ -178,6 +188,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     lock(true);
     try {
       const result = await enter(name, roomId);
+      try {
+        localStorage.setItem("parchi.name", name.trim());
+      } catch {
+        toast.error("Your name could not be saved on this device");
+      }
       try {
         sessionStorage.setItem(storageKey, JSON.stringify(result));
       } catch {

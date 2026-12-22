@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Share2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import HelpModal from "./HelpModal";
 import ExitButton from "./game/ExitButton";
@@ -43,12 +44,23 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
   const [link, setLink] = useState("");
 
   async function copy() {
+    const field = input.current;
+    if (!field || !link) return;
     try {
       await navigator.clipboard.writeText(link);
       setFeedback("Link copied!");
     } catch {
-      input.current?.select();
-      setFeedback("Copy the selected link using your device’s Copy command.");
+      if (!field.isConnected) return;
+      field.focus({ preventScroll: true });
+      field.select();
+      field.setSelectionRange(0, link.length);
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+      setFeedback(copied ? "Link copied!" : "Copy the selected link using your device’s Copy command.");
     }
   }
 
@@ -62,6 +74,7 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
       </DialogTrigger>
       <DialogContent className="note">
         <DialogTitle>Share room {roomId}</DialogTitle>
+        {link && <QRCodeSVG value={link} title="Scan to join this room" className="mx-auto" size={184} marginSize={4} />}
         <input ref={input} readOnly aria-label="Invitation link" value={link} onFocus={(event) => event.target.select()} />
         <button className="stamp" onClick={copy}>Copy link</button>
         {link && typeof navigator.share === "function" && <button className="ink-link" onClick={async () => {

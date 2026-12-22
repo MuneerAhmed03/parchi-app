@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRoom } from "@/context/SessionProvider";
 import { NotebookHeader, Sticker } from "../Notebook";
 import WinnerModal from "./winner-modal";
+import { useTableEffects } from "./useTableEffects";
+import { isMuted, setMuted } from "@/lib/sound";
+import { Volume2, VolumeX } from "lucide-react";
 
 const positions = ["bottom", "left", "top", "right"];
 const arrows = [
@@ -39,9 +42,11 @@ function Shortcuts({ onPick, onPass, count }: {
 
 export default function GameTable() {
   const { snapshot, send, pending, leave } = useRoom();
+  const captureSlip = useTableEffects(snapshot);
+  const [silent, setSilent] = useState(isMuted);
   const [selection, setSelection] = useState<{ id: string; version: number } | null>(null);
   if (!snapshot || snapshot.phase === "lobby") return null;
-  const { players, playerIndex, currentPlayerIndex, hand, phase, winner, version } = snapshot;
+  const { players, playerIndex, currentPlayerIndex, hand, phase, version } = snapshot;
   const turn = (currentPlayerIndex - playerIndex + 4) % 4;
   const recipient = players[(playerIndex + 1) % 4].name;
   const canPlay = phase === "playing" && !pending && turn === 0;
@@ -54,7 +59,9 @@ export default function GameTable() {
     setSelection(selected?.id === id ? null : { id, version });
   }
   function pass() {
-    if (selected && canPlay) send({ type: "play_card", cardId: selected.id });
+    if (!selected || !canPlay) return;
+    captureSlip();
+    send({ type: "play_card", cardId: selected.id });
   }
 
   return (
@@ -73,10 +80,11 @@ export default function GameTable() {
         {players.map((player, seat) => {
           const position = positions[(seat - playerIndex + 4) % 4];
           return (
-            <div key={player.id} className={`seat seat-${position}`}
+            <div key={player.id} data-seat={seat} className={`seat seat-${position}`}
               aria-current={phase === "playing" && seat === currentPlayerIndex}>
               <Sticker seat={seat} />
               <span title={player.name}>{seat === playerIndex ? "You" : player.vacant ? "Open" : player.name}</span>
+              <b className="wins" aria-label={`${player.wins} wins`}>{player.wins}</b>
             </div>
           );
         })}
@@ -93,7 +101,12 @@ export default function GameTable() {
         Paused · Waiting for {missing.map((player) => player.vacant ? "a replacement" : player.name).join(", ")}
       </p>}
       <div className="flex justify-between items-center">
-        <b>Your hand</b><span className="red -rotate-3">{matches} of 4 match</span>
+        <b>Your hand</b>
+        <button className="sound-toggle" aria-label={silent ? "Enable sounds" : "Mute sounds"}
+          onClick={() => { setMuted(!silent); setSilent(!silent); }}>
+          {silent ? <VolumeX size={19} /> : <Volume2 size={19} />}
+        </button>
+        <span className="red -rotate-3">{matches} of 4 match</span>
       </div>
       <div id="hand" aria-label="Your slips">
         {hand.map((card, index) => (
@@ -118,9 +131,8 @@ export default function GameTable() {
       </footer>
       {canPlay && <Shortcuts count={hand.length} onPick={pick} onPass={pass} />}
       </aside>
-      <WinnerModal isOpen={phase === "finished"} winnerName={winner || ""} onClose={leave}
-        canRestart={playerIndex === 0 && !missing.length && !pending}
-        onPlayAgain={() => send({ type: "restart" })} />
+      {phase === "finished" && <WinnerModal snapshot={snapshot} pending={pending} onExit={leave}
+        onVote={(ready) => send({ type: "rematch", ready })} />}
     </main>
   );
 }

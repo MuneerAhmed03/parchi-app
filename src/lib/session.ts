@@ -5,6 +5,8 @@ export type Snapshot = {
   round: number;
   phase: "lobby" | "playing" | "paused" | "finished";
   winner: string | null;
+  result?: { seat: number; title: string };
+  lastPass?: { version: number; from: number; to: number };
   currentPlayerIndex: number;
   playerIndex: number;
   hand: { id: string; title: string }[];
@@ -14,12 +16,15 @@ export type Snapshot = {
     title: string | null;
     isConnected: boolean;
     vacant: boolean;
+    wins: number;
+    rematch: boolean;
   }[];
 };
 export type Action =
   | { type: "submit_title"; title: string }
   | { type: "play_card"; cardId: string }
-  | { type: "claim_win" | "restart" };
+  | { type: "claim_win" }
+  | { type: "rematch"; ready: boolean };
 
 export function session(value: unknown): Session {
   const data = value as Partial<Session> | null;

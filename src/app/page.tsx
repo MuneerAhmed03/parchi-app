@@ -20,6 +20,14 @@ function RoomEntry() {
   const joining = mode === "Join";
 
   useEffect(() => {
+    try {
+      setName(localStorage.getItem("parchi.name") ?? "");
+    } catch {
+      setName("");
+    }
+  }, []);
+
+  useEffect(() => {
     if (invite) {
       setCode(invite);
       setMode("Join");
@@ -42,7 +50,6 @@ function RoomEntry() {
           <path className="red" transform="translate(26 10)" d="M463 425l12-35m1 37 12-35m0 37 12-34m1 36 11-34m-55 22 65-15" />
         </svg>
         <h1 className="wordmark">Parchi!</h1>
-        <p>Four friends. Four matching slips.</p>
         <div className="friends">
           {[0, 1, 2, 3].map((seat) => <Sticker key={seat} seat={seat} />)}
         </div>
