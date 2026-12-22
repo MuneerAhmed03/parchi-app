@@ -20,6 +20,14 @@ function RoomEntry() {
   const joining = mode === "Join";
 
   useEffect(() => {
+    try {
+      setName(localStorage.getItem("parchi.name") ?? "");
+    } catch {
+      setName("");
+    }
+  }, []);
+
+  useEffect(() => {
     if (invite) {
       setCode(invite);
       setMode("Join");

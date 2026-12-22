@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Share2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import HelpModal from "./HelpModal";
 import ExitButton from "./game/ExitButton";
@@ -62,6 +63,7 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
       </DialogTrigger>
       <DialogContent className="note">
         <DialogTitle>Share room {roomId}</DialogTitle>
+        {link && <QRCodeSVG value={link} title="Scan to join this room" className="mx-auto" size={184} marginSize={4} />}
         <input ref={input} readOnly aria-label="Invitation link" value={link} onFocus={(event) => event.target.select()} />
         <button className="stamp" onClick={copy}>Copy link</button>
         {link && typeof navigator.share === "function" && <button className="ink-link" onClick={async () => {

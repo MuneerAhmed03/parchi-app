@@ -30,6 +30,9 @@ test("desktop uses the full notebook for entry and attendance", async ({ page })
   expect((await page.locator(".register").boundingBox())!.width).toBeGreaterThan(1300);
   await page.getByRole("button", { name: "Leave Room" }).click();
   await expect(page.locator(".cover")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Join Room" }).click();
+  await expect(page.locator("#name")).toHaveValue("Alice");
 });
 
 test("four tabs deal, pass, restore on reload and leave for a different room", async ({
@@ -47,6 +50,7 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
     await fitsScreen(host);
     await host.getByRole("button", { name: "Share room" }).click();
     await expect(host.getByLabel("Invitation link")).toHaveValue(`http://127.0.0.1:13000/?join=${code}`);
+    await expect(host.locator('svg:has(title:text("Scan to join this room"))')).toBeVisible();
     await host.keyboard.press("Escape");
     for (const [index, page] of pages.slice(1).entries())
       await enter(page, `Friend ${index}`, code);
@@ -62,6 +66,9 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
     const firstSlip = host.locator("#hand button").first();
     await expect(host.locator(".seat .sticker")).toHaveCount(4);
     await expect(host.locator(".game")).toHaveAttribute("data-turn", "mine");
+    await expect(host).toHaveTitle(/Your turn!/);
+    await host.getByRole("button", { name: "Mute sounds" }).click();
+    await expect(host.getByRole("button", { name: "Enable sounds" })).toBeVisible();
     await expect(pages[3].locator(".game")).toHaveCSS("display", "grid");
     await expect(host.locator(".game")).toHaveCSS("display", "flex");
     await fitsScreen(host);
@@ -77,6 +84,8 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
     await expect(pages[1].locator("#hand > .relative")).toHaveCount(5);
     await expect(host.locator(".game")).toHaveAttribute("data-turn", "theirs");
     await expect(pages[1].locator(".seat-bottom")).toHaveAttribute("aria-current", "true");
+    await expect(host).not.toHaveTitle(/Your turn!/);
+    await expect(pages[1]).toHaveTitle(/Your turn!/);
     for (const page of pages) {
       await expect(page.locator(".seat[aria-current=true]")).toHaveCount(1);
       await fitsScreen(page);
@@ -110,16 +119,22 @@ test("four tabs deal, pass, restore on reload and leave for a different room", a
     }
     await host.getByRole("button", { name: "Claim win" }).click();
     await expect(host.locator(".celebration .victory")).toHaveText("THAPP!");
+    await expect(host.getByRole("heading", { name: "Alice wins round 1!" })).toBeFocused();
     for (const page of pages)
       await expect(page.getByRole("dialog")).toContainText("Alice");
-    await expect(
-      pages[1].getByRole("button", { name: "Waiting for host and players" }),
-    ).toBeDisabled();
-    await host.getByRole("button", { name: "Play Again" }).click();
+    await expect(pages[1].locator(".winning-slips .slip")).toHaveText(Array(4).fill("Fruit 0"));
+    await expect(host.locator(".winning-mascot .sticker")).toHaveAttribute("aria-label", "Cat");
+    await host.getByRole("button", { name: /Vote for rematch/ }).click();
+    await host.getByRole("button", { name: /Undo vote/ }).click();
+    await expect(host.getByRole("button", { name: /Vote for rematch/ })).toContainText("0/4");
+    await Promise.all(pages.map(page => page.getByRole("button", { name: /Vote for rematch/ }).click()));
     for (const page of pages) {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page.locator("#hand > .relative")).toHaveCount(4);
     }
+    await host.reload();
+    await expect(host.locator(".seat-bottom .wins")).toHaveText("1");
+    await expect(host.locator(".room-code")).toContainText("Round 2");
     await host.locator("button:has(svg.lucide-log-out)").click();
     await host.getByRole("button", { name: "Yes" }).click();
     await expect(host).toHaveURL("http://127.0.0.1:13000/");

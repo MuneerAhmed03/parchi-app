@@ -14,7 +14,7 @@ Open `http://localhost:3000` in four independent tabs, not duplicated tabs. A co
 - Create a room and join three others using the invitation link. Confirm a fifth player gets a full-room message. Try a duplicate title with different case and spaces; correct it, then submit four distinct titles.
 - Check each hand starts with four cards. Pass a card and check the next player has five. Refresh and verify the hand and turn persist.
 - Stop and restart Node within 60 seconds without stopping Redis. Check automatic recovery. Close one tab and wait for the reservation to expire; join from a fresh tab and verify the replacement inherits that hand. Explicit Exit should make a seat available immediately.
-- Collect exactly four matching cards, claim the win and verify everyone sees the winner. Only the player in the first seat can restart, and all four must be connected. Leave and join a different room without reloading.
+- Collect exactly four matching cards, claim the win and verify the revealed title and room scores. All four connected players must vote for a rematch. Verify a vote can be withdrawn, and scores persist after dealing and refreshing. Leave and join a different room without reloading.
 
 ## Automated checks
 

@@ -122,14 +122,47 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 }
 .friends .sticker { width: 24%; transform: rotate(-9deg); }
 .friends .sticker:nth-child(even) { transform: rotate(8deg) translateY(-10%); }
-.celebration .friends { margin: 0 auto; width: 80%; }
+.note.celebration { gap: 12px; padding: 20px; grid-template-columns: minmax(0, 1fr); }
+.winning-mascot { margin: auto; position: relative; }
+.winning-mascot::before, .winning-mascot::after {
+  content: '✦'; color: var(--red); position: absolute; top: 26%; font-size: 30px;
+}
+.winning-mascot::before { right: 110%; }
+.winning-mascot::after { left: 110%; }
+.winning-slips { display: flex; justify-content: space-between; }
+.winning-slips .slip span { min-height: 58px; font-size: 16px; }
+.score-row { display: grid; grid-template-columns: 32px 1fr auto 32px; align-items: center; text-align: left; gap: 8px; }
+.score-row .sticker { width: 30px; }
+.score-row b { text-align: right; }
+.wins {
+  position: absolute; top: 0; left: 66%; background: var(--ink); color: white;
+  font: 700 13px/22px var(--font-geist-sans); width: 22px; border-radius: 46% 52%;
+}
+.sound-toggle { width: 44px; display: grid; place-items: center; min-height: 30px; }
+.game { transform-origin: left center; }
+.flying-slip {
+  position: fixed; top: -17px; left: -24px; width: 48px; height: 34px; pointer-events: none;
+  z-index: 40; background: #fffbed; border: 1px solid #bfac89; box-shadow: 1px 4px 7px #543b2438;
+}
+.flying-slip::after {
+  content: ''; position: absolute; inset: 0; background: #f2e3bf;
+  clip-path: polygon(0 0,100% 0,50% 85%); transform-origin: top;
+  animation: fold .14s ease-out;
+}
+@keyframes fold { from { transform: rotateX(175deg); } }
 .paper-shower { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .paper-shower i { position: absolute; width: 7px; height: 13px; top: -16px; }
 @media (prefers-reduced-motion: no-preference) {
   .paper-shower i { animation: fall 1.8s ease-in forwards; }
   @keyframes fall { to { top: 105%; transform: rotate(540deg); } }
-  .celebration .sticker { animation: cheer .5s ease-out 3 alternate; }
-  .celebration .sticker:nth-child(even) { animation-delay: .16s; }
+  .winning-mascot .sticker { animation: cheer .5s ease-out 3 alternate; }
+  .seat[aria-current=true] .sticker { animation: pulse-seat .55s ease-out; }
+  @keyframes pulse-seat { 45% { scale: 1.14; } }
+  .game[data-turn=finished] { animation: desk-shake .26s ease-out; }
+  @keyframes desk-shake {
+    20%, 60% { translate: 0 5px; }
+    40%, 80% { translate: 0 -4px; }
+  }
   @keyframes cheer { 50% { translate: 0 -14px; } }
 }
 @media (max-width: 370px) {
