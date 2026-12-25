@@ -15,3 +15,12 @@ jobs:
       - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm build
+      - name: Build Cloudflare Pages export
+        env:
+          STATIC_EXPORT: '1'
+          NEXT_PUBLIC_API_URL: https://parchi-api.nrdy.cc
+        run: |
+          pnpm build
+          test -f out/index.html
+          test -f out/game.html
+          test -f out/lobby.html
