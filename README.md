@@ -1,6 +1,6 @@
 # Parchi local review
 
-Use `integration/robustness` in both sibling repositories. Start the server using `../parchi/README.md` first. Use Node 22.22.0 or newer.
+Use the current `main` branches in both sibling repositories. Start the server using `../parchi/README.md` first. Use Node 22.22.0 or newer.
 
 ```sh
 npx -y pnpm@9.15.9 install --frozen-lockfile
@@ -29,4 +29,34 @@ npx -y pnpm@9.15.9 exec playwright install chromium --only-shell
 TEST_REDIS_URL=redis://127.0.0.1:16379 npm run test:e2e
 ```
 
-Rebuild with the intended `NEXT_PUBLIC_API_URL` before using `npm start` outside the test. Standalone frontend CI runs unit tests, type checks and a production build. The cross-repository browser suite is local until the matching server branch is published.
+Rebuild with the intended `NEXT_PUBLIC_API_URL` before using `npm start` outside the test. Standalone frontend CI runs unit tests, type checks, a normal production build and a Cloudflare Pages export. The cross-repository browser suite runs locally with the sibling backend repository.
+
+Deploy the frontend to Cloudflare Pages using its GitHub integration and the `Next.js (Static HTML Export)` preset. Connect this repository with these settings.
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Root directory | Repository root |
+| Build command | `pnpm run build` |
+| Build output directory | `out` |
+
+Configure these Pages build environment variables. Use the same export settings for preview builds if enabled.
+
+```env
+NODE_VERSION=22.22.0
+PNPM_VERSION=9.15.9
+STATIC_EXPORT=1
+NEXT_PUBLIC_API_URL=https://parchi-api.nrdy.cc
+```
+
+`STATIC_EXPORT=1` makes Next.js produce the HTML, JavaScript and assets in `out`. A normal build with this variable unset or set to `0` supports the existing `npm start` and local browser tests. To check the Pages output locally, run the following command.
+
+```sh
+STATIC_EXPORT=1 NEXT_PUBLIC_API_URL=https://parchi-api.nrdy.cc npm run build
+```
+
+After deployment, add `parchi.nrdy.cc` through the Pages project's Custom domains settings. Configure the backend with `APP_ORIGIN=https://parchi.nrdy.cc`. The frontend uses HTTPS for room requests and WSS for `/ws`. API URLs are public build settings and must contain no secrets. Changing `NEXT_PUBLIC_API_URL` requires a new build.
+
+The production backend accepts the configured custom-domain origin. Games opened on a `pages.dev` or preview hostname need an explicit matching backend origin policy. Keep the production origin restricted when using preview deployments.
+
+Rebuild without `STATIC_EXPORT=1` before running `npm start` or the existing browser tests. `next start` serves normal Next.js builds, while the Pages deployment serves the exported `out` directory directly.
