@@ -18,7 +18,7 @@ export default function LobbyComponent() {
       <section className="attendance">
       <div className="flex items-center justify-between gap-2">
         <h2>Attendance</h2>
-        <Invite roomId={roomId} />
+        <Invite roomId={roomId} showRoomCode />
       </div>
       <ol>
         {[0, 1, 2, 3].map((seat) => {

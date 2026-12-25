@@ -38,7 +38,11 @@ export function Sticker({ seat }: { seat: number }) {
   );
 }
 
-export function Invite({ roomId, compact = false }: { roomId: string; compact?: boolean }) {
+export function Invite({ roomId, compact = false, showRoomCode = false }: {
+  roomId: string;
+  compact?: boolean;
+  showRoomCode?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState("");
   const [link, setLink] = useState("");
@@ -48,7 +52,7 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
     if (!field || !link) return;
     try {
       await navigator.clipboard.writeText(link);
-      setFeedback("Link copied!");
+      setFeedback("");
     } catch {
       if (!field.isConnected) return;
       field.focus({ preventScroll: true });
@@ -60,7 +64,7 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
       } catch {
         copied = false;
       }
-      setFeedback(copied ? "Link copied!" : "Copy the selected link using your device’s Copy command.");
+      setFeedback(copied ? "" : "Copy the selected link using your device’s Copy command.");
     }
   }
 
@@ -69,8 +73,13 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
       if (open) setLink(`${location.origin}/?join=${roomId}`);
       setFeedback("");
     }}>
-      <DialogTrigger className={compact ? "tool" : "ink-link"} aria-label="Share room">
-        {compact ? <Share2 size={20} /> : "Share room"}
+      <DialogTrigger className={compact ? "tool" : "ink-link"}
+        aria-label={showRoomCode ? `Share room ${roomId}` : "Share room"}>
+        {compact && <Share2 size={20} aria-hidden="true" />}
+        {!compact && (showRoomCode ? <span className="inline-flex items-center gap-2">
+          <span className="font-mono tracking-widest">{roomId}</span>
+          <Share2 size={20} aria-hidden="true" />
+        </span> : "Share room")}
       </DialogTrigger>
       <DialogContent className="note">
         <DialogTitle>Share room {roomId}</DialogTitle>
@@ -84,7 +93,7 @@ export function Invite({ roomId, compact = false }: { roomId: string; compact?: 
             if (!(error instanceof DOMException && error.name === "AbortError")) setFeedback("Try copying the link instead.");
           }
         }}>Share with friends</button>}
-        <p role="status">{feedback}</p>
+        {feedback && <p role="status">{feedback}</p>}
       </DialogContent>
     </Dialog>
   );
@@ -95,7 +104,7 @@ export function NotebookHeader({ roomId, round }: { roomId: string; round: numbe
     <header className="book-header">
       <h1 className="wordmark">Parchi!</h1>
       <div className="room-code">
-        <span className="font-mono tracking-widest">{roomId}</span>
+        {round > 0 && <span className="font-mono tracking-widest">{roomId}</span>}
         <div className="red">{round ? `Round ${round}` : "Lobby"}</div>
       </div>
       {round > 0 && <Invite roomId={roomId} compact />}

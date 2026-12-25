@@ -38,17 +38,24 @@ test("desktop uses the full notebook for entry and attendance", async ({ page })
 test("copies the invite with and without clipboard.writeText", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await enter(page, "Alice");
-  await page.getByRole("button", { name: "Share room" }).click();
+  const code = await page.locator(".attendance span.font-mono").innerText();
+  const share = page.getByRole("button", { name: `Share room ${code}`, exact: true });
+  await expect(share).toHaveText(code);
+  await expect(share.locator("svg")).toHaveCount(1);
+  await expect(page.locator(".book-header")).not.toContainText(code);
+  await share.click();
   const link = await page.getByLabel("Invitation link").inputValue();
   const copy = page.getByRole("button", { name: "Copy link" });
   await copy.click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveCount(0);
   await page.evaluate(async () => {
     await navigator.clipboard.writeText("before fallback");
     Object.defineProperty(navigator.clipboard, "writeText", { value: undefined });
   });
   await copy.click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Leave Room" }).click();
   await expect(page.locator(".cover")).toBeVisible();
