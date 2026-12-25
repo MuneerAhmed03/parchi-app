@@ -16,6 +16,7 @@ import {
   enter,
   latest,
   retryDelay,
+  RoomMode,
   Session,
   session,
   Snapshot,
@@ -25,7 +26,7 @@ const storageKey = "parchi.session.v2";
 type State = {
   snapshot: Snapshot | null;
   pending: boolean;
-  enterRoom: (name: string, roomId?: string) => Promise<void>;
+  enterRoom: (name: string, roomId?: string, mode?: RoomMode) => Promise<void>;
   send: (action: Action) => void;
   leave: () => void;
 };
@@ -183,11 +184,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [credentials]);
 
-  async function enterRoom(name: string, roomId?: string) {
+  async function enterRoom(name: string, roomId?: string, mode: RoomMode = "friends") {
     if (locked.current || credentials) return;
     lock(true);
     try {
-      const result = await enter(name, roomId);
+      const result = await enter(name, roomId, mode);
       try {
         localStorage.setItem("parchi.name", name.trim());
       } catch {

@@ -14,9 +14,10 @@ export default function Home() {
 function RoomEntry() {
   const { enterRoom, pending } = useRoom();
   const invite = useSearchParams().get("join");
-  const [mode, setMode] = useState<"Create" | "Join" | null>(null);
+  const [mode, setMode] = useState<"Create" | "Join" | "Solo" | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const solo = mode === "Solo";
   const joining = mode === "Join";
 
   useEffect(() => {
@@ -61,13 +62,15 @@ function RoomEntry() {
         </div>
         <button className="stamp" onClick={() => setMode("Create")}>Create Room</button>
         <button className="ink-link" onClick={() => setMode("Join")}>Join Room</button>
+        <button className="ink-link" onClick={() => setMode("Solo")}>Play solo</button>
       </div>
       <Dialog open={!!mode} onOpenChange={(open) => !open && setMode(null)}>
         <DialogContent className="note">
-          <DialogTitle>{mode} Room</DialogTitle>
+          <DialogTitle>{solo ? "Play solo" : `${mode} Room`}</DialogTitle>
+          {solo && <p>A round against three computer players.</p>}
           <form onSubmit={(event) => {
             event.preventDefault();
-            enterRoom(name, joining ? code : undefined);
+            enterRoom(name, joining ? code : undefined, solo ? "solo" : "friends");
           }}>
             <label htmlFor="name">Your name</label>
             <input id="name" required maxLength={32} autoComplete="off" value={name}
@@ -78,7 +81,7 @@ function RoomEntry() {
                 onChange={(event) => setCode(event.target.value.toUpperCase())} />
             </>}
             <button className="stamp" disabled={pending || !name.trim() || (joining && !/^[a-z0-9]{5}$/i.test(code))}>
-              {pending ? "Just a moment…" : `${mode} Room`}
+              {pending ? "Just a moment…" : (solo ? "Continue" : `${mode} Room`)}
             </button>
           </form>
         </DialogContent>

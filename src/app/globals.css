@@ -372,3 +372,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   #hand .slip:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 47%; }
   .shortcuts { text-align: center; font: 15px var(--font-geist-sans); margin-top: 18px; }
 }
+
+.computer-badge { font: 11px/1.2 var(--font-geist-sans); color: var(--red); }
+.start-now { width: 100%; text-align: center; }
+.start-now p { font-size: .9em; }
+@media (max-width: 959px) {
+  .cover-actions { row-gap: 12px; padding-bottom: 16px; }
+  .start-now .stamp { margin-block: 0; }
+  .computer-badge { font-size: 9px; }
+}

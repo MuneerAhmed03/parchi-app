@@ -53,7 +53,7 @@ export default function GameTable() {
   const selected = selection?.version === version ? hand.find((card) => card.id === selection.id) : null;
   const matches = Math.max(...hand.map((card) => hand.filter((other) => other.title === card.title).length));
   const canClaim = phase === "playing" && hand.length === 4 && matches === 4;
-  const missing = players.filter((player) => !player.isConnected);
+  const missing = players.filter((player) => player.kind !== "computer" && !player.isConnected);
   function pick(index: number) {
     const id = hand[index].id;
     setSelection(selected?.id === id ? null : { id, version });
@@ -66,7 +66,7 @@ export default function GameTable() {
 
   return (
     <main className="notebook game" data-turn={phase === "playing" ? (turn === 0 ? "mine" : "theirs") : phase}>
-      <NotebookHeader roomId={snapshot.roomId} round={snapshot.round} />
+      <NotebookHeader roomId={snapshot.roomId} round={snapshot.round} solo={snapshot.mode === "solo"} />
       <section className="board" aria-label="Table">
         <svg viewBox="0 0 400 334" preserveAspectRatio="none" aria-hidden="true">
           <path d="M55 51 L67 17 L73 54 L47 32 L85 33 Z M51 51 L67 18 M305 284 l24 -24 m-27 11 34 5 m-17 -25 3 40 M110 78 Q98 87 101 100 M112 87 Q106 92 107 100" />
@@ -84,6 +84,7 @@ export default function GameTable() {
               aria-current={phase === "playing" && seat === currentPlayerIndex}>
               <Sticker seat={seat} />
               <span title={player.name}>{seat === playerIndex ? "You" : player.vacant ? "Open" : player.name}</span>
+              {player.kind === "computer" && <small className="computer-badge">Computer</small>}
               <b className="wins" aria-label={`${player.wins} wins`}>{player.wins}</b>
             </div>
           );
@@ -91,7 +92,7 @@ export default function GameTable() {
         <div className="turn" aria-live="polite">
           {phase === "paused" ? <b>Paused</b> : turn === 0 ? (
             <><b>Your Turn!</b><span>{canClaim ? "Four alike!" : `Pass to ${recipient}`}</span></>
-          ) : <><b>{players[currentPlayerIndex].name}</b><span>is playing</span></>}
+          ) : <><b>{players[currentPlayerIndex].name}</b><span>{players[currentPlayerIndex].kind === "computer" ? "is thinking…" : "is playing"}</span></>}
         </div>
         <div className="desktop-doodle pencil" aria-hidden="true" />
         <p className="desktop-doodle reminder">Four of a kind?<br />Call THAPP!</p>
@@ -132,7 +133,7 @@ export default function GameTable() {
       {canPlay && <Shortcuts count={hand.length} onPick={pick} onPass={pass} />}
       </aside>
       {phase === "finished" && <WinnerModal snapshot={snapshot} pending={pending} onExit={leave}
-        onVote={(ready) => send({ type: "rematch", ready })} />}
+        onVote={(ready) => send({ type: "rematch", ready })} onTitle={(title) => send({ type: "submit_title", title })} />}
     </main>
   );
 }

@@ -1,6 +1,11 @@
+export type RoomMode = "friends" | "solo";
 export type Session = { roomId: string; token: string };
 export type Snapshot = {
   roomId: string;
+  mode?: RoomMode;
+  hostSeatId?: string;
+  canStart?: boolean;
+  needsTitle?: boolean;
   version: number;
   round: number;
   phase: "lobby" | "playing" | "paused" | "finished";
@@ -12,6 +17,7 @@ export type Snapshot = {
   hand: { id: string; title: string }[];
   players: {
     id: string;
+    kind?: "human" | "computer";
     name: string;
     title: string | null;
     isConnected: boolean;
@@ -24,6 +30,7 @@ export type Action =
   | { type: "submit_title"; title: string }
   | { type: "play_card"; cardId: string }
   | { type: "claim_win" }
+  | { type: "start_round" }
   | { type: "rematch"; ready: boolean };
 
 export function session(value: unknown): Session {
@@ -67,7 +74,7 @@ export function retryDelay(attempt: number) {
   return Math.min(8000, 1000 * 2 ** attempt) + Math.floor(Math.random() * 350);
 }
 
-export async function enter(playerName: string, roomId?: string) {
+export async function enter(playerName: string, roomId?: string, mode: RoomMode = "friends") {
   const path = roomId === undefined ? "/create-room" : "/join-room";
   const requestId = Array.from(
     crypto.getRandomValues(new Uint8Array(32)),
@@ -83,6 +90,7 @@ export async function enter(playerName: string, roomId?: string) {
       signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         playerName: playerName.trim(),
+        ...(mode === "solo" && !roomId ? { mode } : {}),
         roomId: roomId?.trim().toUpperCase(),
       }),
     });

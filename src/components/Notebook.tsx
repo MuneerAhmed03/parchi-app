@@ -99,15 +99,15 @@ export function Invite({ roomId, compact = false, showRoomCode = false }: {
   );
 }
 
-export function NotebookHeader({ roomId, round }: { roomId: string; round: number }) {
+export function NotebookHeader({ roomId, round, solo = false }: { roomId: string; round: number; solo?: boolean }) {
   return (
     <header className="book-header">
       <h1 className="wordmark">Parchi!</h1>
       <div className="room-code">
-        {round > 0 && <span className="font-mono tracking-widest">{roomId}</span>}
-        <div className="red">{round ? `Round ${round}` : "Lobby"}</div>
+        {round > 0 && !solo && <span className="font-mono tracking-widest">{roomId}</span>}
+        <div className="red">{solo ? (round ? `Solo · Round ${round}` : "Solo") : (round ? `Round ${round}` : "Lobby")}</div>
       </div>
-      {round > 0 && <Invite roomId={roomId} compact />}
+      {round > 0 && !solo && <Invite roomId={roomId} compact />}
       <HelpModal />
       {round > 0 && <ExitButton />}
     </header>
