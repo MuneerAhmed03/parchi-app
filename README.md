@@ -1,6 +1,6 @@
 # Parchi local review
 
-Use the current `main` branches in both sibling repositories. Start the server using `../parchi/README.md` first. Use Node 22.22.0 or newer.
+Use compatible backend and frontend branches in both sibling repositories. Start the server using `../parchi/README.md` first. Use Node 22.22.0 or newer.
 
 ```sh
 npx -y pnpm@9.15.9 install --frozen-lockfile
@@ -60,3 +60,11 @@ After deployment, add `parchi.nrdy.cc` through the Pages project's Custom domain
 The production backend accepts the configured custom-domain origin. Games opened on a `pages.dev` or preview hostname need an explicit matching backend origin policy. Keep the production origin restricted when using preview deployments.
 
 Rebuild without `STATIC_EXPORT=1` before running `npm start` or the existing browser tests. `next start` serves normal Next.js builds, while the Pages deployment serves the exported `out` directory directly.
+
+## Solo and smaller tables
+
+Use the matching computer-player backend branch before testing these controls. `Play solo` creates a private online game against three labeled computers. Write your slip to start; passing and THAPP stay manual. In a friends room, the host can choose `Start now` once all current humans are connected and have submitted titles. Open seats are filled by computers, while waiting for four friends remains available. Computer turns show a thinking state. Disconnects pause play rather than replacing a reserved human.
+
+After a result, only humans vote; solo uses `Play again`. A friend may join a mixed room between rounds to replace a computer, choose a new title and vote. Joining a computer's seat during an active round is deferred with a retry-after-round message. Solo games have no invitations. Scores persist for the same seat across rematches.
+
+Local review: try solo on a narrow phone viewport, pass once and watch the computers return the turn. Reload to resume. Try a two-person room in independent tabs, submit both titles and start with two computers. Close one human tab to check pausing, then reconnect within the grace period. Finally, verify the result, human-only rematch votes and score retention. The browser suite includes these paths and the existing four-human game checks; it needs the matching backend checkout and an isolated Redis database. Deploy the backend PR before the frontend PR. Neither PR needs production configuration changes.

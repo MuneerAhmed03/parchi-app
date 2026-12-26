@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { Bot, LogIn, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useRoom } from "@/context/SessionProvider";
 import HelpModal from "@/components/HelpModal";
@@ -14,16 +15,20 @@ export default function Home() {
 function RoomEntry() {
   const { enterRoom, pending } = useRoom();
   const invite = useSearchParams().get("join");
-  const [mode, setMode] = useState<"Create" | "Join" | null>(null);
-  const [name, setName] = useState("");
+  const [mode, setMode] = useState<"Create" | "Join" | "Solo" | null>(null);
+  const [friendsName, setFriendsName] = useState("");
+  const [soloName, setSoloName] = useState("");
   const [code, setCode] = useState("");
+  const solo = mode === "Solo";
   const joining = mode === "Join";
+  const name = solo ? soloName : friendsName;
+  const setName = solo ? setSoloName : setFriendsName;
 
   useEffect(() => {
     try {
-      setName(localStorage.getItem("parchi.name") ?? "");
+      setFriendsName(localStorage.getItem("parchi.name") ?? "");
     } catch {
-      setName("");
+      setFriendsName("");
     }
   }, []);
 
@@ -59,15 +64,25 @@ function RoomEntry() {
         <div className="desktop-doodle sample-hand" aria-hidden="true">
           {[0, 1, 2, 3].map((index) => <div key={index} className="slip"><span>Chai</span></div>)}
         </div>
-        <button className="stamp" onClick={() => setMode("Create")}>Create Room</button>
-        <button className="ink-link" onClick={() => setMode("Join")}>Join Room</button>
+        <div className="cover-menu">
+          <button className="stamp stamp-primary" onClick={() => setMode("Create")}>
+            <Plus aria-hidden="true" /> Create Room
+          </button>
+          <button className="stamp stamp-join" onClick={() => setMode("Join")}>
+            <LogIn aria-hidden="true" /> Join Room
+          </button>
+          <button className="solo-option" onClick={() => { setSoloName(""); setMode("Solo"); }}>
+            <Bot aria-hidden="true" /> Play solo
+          </button>
+        </div>
       </div>
       <Dialog open={!!mode} onOpenChange={(open) => !open && setMode(null)}>
         <DialogContent className="note">
-          <DialogTitle>{mode} Room</DialogTitle>
+          <DialogTitle>{solo ? "Play solo" : `${mode} Room`}</DialogTitle>
+          {solo && <p>A round against three computer players.</p>}
           <form onSubmit={(event) => {
             event.preventDefault();
-            enterRoom(name, joining ? code : undefined);
+            enterRoom(name, joining ? code : undefined, solo ? "solo" : "friends");
           }}>
             <label htmlFor="name">Your name</label>
             <input id="name" required maxLength={32} autoComplete="off" value={name}
@@ -78,7 +93,7 @@ function RoomEntry() {
                 onChange={(event) => setCode(event.target.value.toUpperCase())} />
             </>}
             <button className="stamp" disabled={pending || !name.trim() || (joining && !/^[a-z0-9]{5}$/i.test(code))}>
-              {pending ? "Just a moment…" : `${mode} Room`}
+              {pending ? "Just a moment…" : (solo ? "Continue" : `${mode} Room`)}
             </button>
           </form>
         </DialogContent>

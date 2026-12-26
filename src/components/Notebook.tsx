@@ -5,10 +5,24 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import HelpModal from "./HelpModal";
 import ExitButton from "./game/ExitButton";
 
-export function Sticker({ seat }: { seat: number }) {
+function RobotPatch() {
+  return (
+    <g className="computer-badge" transform="translate(1 2) rotate(-12 20 20)" strokeWidth="3">
+      <title>Computer player</title>
+      <path fill="#fffdf3" stroke="#fffdf3" strokeWidth="7" d="M4 16H14L18 3H23L26 16H36V39H4Z" />
+      <path d="M20 7V16M2 22V31M38 22V31" />
+      <circle cx="20" cy="6" r="4" fill="#ff6254" />
+      <rect x="5" y="13" width="30" height="25" rx="7" fill="#ffda65" />
+      <rect x="10" y="19" width="20" height="12" rx="5" fill="#172c4a" />
+      <path stroke="#fffdf3" d="M16 24v2m8-2v2" />
+    </g>
+  );
+}
+
+export function Sticker({ seat, computer = false }: { seat: number; computer?: boolean }) {
   const animal = ["Cat", "Frog", "Panda", "Bunny"][seat];
   return (
-    <svg className="sticker" role="img" aria-label={animal} viewBox="0 0 100 100"
+    <svg className="sticker" role="img" aria-label={computer ? `${animal}, computer player` : animal} viewBox="0 0 100 100"
       stroke="#172c4a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
       {seat === 0 && <>
         <path fill="#ffb04f" d="M14 50L12 14 39 31Q50 28 61 31L88 13 86 52C99 106 0 103 14 50Z" />
@@ -34,6 +48,7 @@ export function Sticker({ seat }: { seat: number }) {
         </g>
       ))}
       <path fill="none" d={seat === 1 ? "M36 59Q51 73 65 58" : "M42 67Q46 72 50 65Q54 72 58 67M48 62h4l-2 3Z"} />
+      {computer && <RobotPatch />}
     </svg>
   );
 }
@@ -99,15 +114,15 @@ export function Invite({ roomId, compact = false, showRoomCode = false }: {
   );
 }
 
-export function NotebookHeader({ roomId, round }: { roomId: string; round: number }) {
+export function NotebookHeader({ roomId, round, solo = false }: { roomId: string; round: number; solo?: boolean }) {
   return (
     <header className="book-header">
       <h1 className="wordmark">Parchi!</h1>
       <div className="room-code">
-        {round > 0 && <span className="font-mono tracking-widest">{roomId}</span>}
-        <div className="red">{round ? `Round ${round}` : "Lobby"}</div>
+        {round > 0 && !solo && <span className="font-mono tracking-widest">{roomId}</span>}
+        <div className="red">{solo ? (round ? `Solo · Round ${round}` : "Solo") : (round ? `Round ${round}` : "Lobby")}</div>
       </div>
-      {round > 0 && <Invite roomId={roomId} compact />}
+      {round > 0 && !solo && <Invite roomId={roomId} compact />}
       <HelpModal />
       {round > 0 && <ExitButton />}
     </header>

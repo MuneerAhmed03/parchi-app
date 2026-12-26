@@ -8,13 +8,18 @@ interface WinningModalProps {
   pending: boolean;
   onExit: () => void;
   onVote: (ready: boolean) => void;
+  onTitle: (title: string) => void;
 }
 
-export default function WinnerModal({ snapshot, pending, onExit, onVote }: WinningModalProps) {
+export default function WinnerModal({ snapshot, pending, onExit, onVote, onTitle }: WinningModalProps) {
   const [showVote, setShowVote] = useState(false);
+  const [title, setTitle] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const { result, players, playerIndex, round, winner } = snapshot;
-  const votes = players.filter((player) => player.rematch).length;
+  const people = players.filter((player) => player.kind !== "computer" && !player.vacant);
+  const votes = people.filter((player) => player.rematch).length;
+  const solo = snapshot.mode === "solo";
+  const computers = 4 - people.length;
   const voted = players[playerIndex].rematch;
 
   useEffect(() => {
@@ -52,16 +57,21 @@ export default function WinnerModal({ snapshot, pending, onExit, onVote }: Winni
             <div key={player.id} className="score-row">
               <Sticker seat={seat} />
               <span>{player.vacant ? "Open seat" : player.name}</span>
-              <small>{!player.isConnected ? "Offline" : player.rematch ? "✓ Ready" : ""}</small>
+              <small>{player.kind === "computer" ? "Computer" : !player.isConnected ? "Offline" : player.rematch ? "✓ Ready" : ""}</small>
               <b>{player.wins}</b>
             </div>
           ))}
         </section>
         {showVote && <>
-          <button className="stamp" disabled={pending} aria-pressed={voted} onClick={() => onVote(!voted)}>
-            {voted ? "Undo vote" : "Vote for rematch"} · {votes}/4
-          </button>
-          {players.some((player) => player.vacant) && <Invite roomId={snapshot.roomId} />}
+          {snapshot.needsTitle ? <form onSubmit={(event) => { event.preventDefault(); onTitle(title); }}>
+            <label htmlFor="rematch-title">Choose your slip for the next round</label>
+            <input id="rematch-title" required maxLength={32} value={title} onChange={(event) => setTitle(event.target.value)} />
+            <button className="stamp" disabled={pending || !title.trim()}>Submit Title</button>
+          </form> : <button className="stamp" disabled={pending} aria-pressed={voted} onClick={() => onVote(!voted)}>
+            {solo ? "Play again" : `${voted ? "Undo vote" : "Vote for rematch"} · ${votes}/${people.length}`}
+          </button>}
+          {!solo && computers > 0 && <small>{computers} computer {computers === 1 ? "player will" : "players will"} fill the next round.</small>}
+          {!solo && players.some((player) => player.vacant || player.kind === "computer") && <Invite roomId={snapshot.roomId} />}
         </>}
         <button className="ink-link" disabled={pending} onClick={onExit}>Leave room</button>
       </DialogContent>
