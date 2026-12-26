@@ -15,6 +15,26 @@ async function fits(page: Page) {
   ])).toEqual([0, 0]);
 }
 
+test("solo starts blank and leaves the friends name unchanged", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("parchi.name", "Alice"));
+  await page.reload();
+  const solo = page.getByRole("button", { name: "Play solo", exact: true });
+  const name = page.locator("#name");
+  await solo.click();
+  await expect(name).toHaveValue("");
+  await name.fill("Draft");
+  await page.keyboard.press("Escape");
+  await solo.click();
+  await expect(name).toHaveValue("");
+  await name.fill("Solo player");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.locator(".attendance")).toContainText("Solo player");
+  await page.getByRole("button", { name: "Leave game" }).click();
+  await page.getByRole("button", { name: "Join Room" }).click();
+  await expect(name).toHaveValue("Alice");
+});
+
 test("solo starts with three labeled computers, returns the turn and resumes after reload", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");

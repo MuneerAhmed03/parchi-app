@@ -16,16 +16,19 @@ function RoomEntry() {
   const { enterRoom, pending } = useRoom();
   const invite = useSearchParams().get("join");
   const [mode, setMode] = useState<"Create" | "Join" | "Solo" | null>(null);
-  const [name, setName] = useState("");
+  const [friendsName, setFriendsName] = useState("");
+  const [soloName, setSoloName] = useState("");
   const [code, setCode] = useState("");
   const solo = mode === "Solo";
   const joining = mode === "Join";
+  const name = solo ? soloName : friendsName;
+  const setName = solo ? setSoloName : setFriendsName;
 
   useEffect(() => {
     try {
-      setName(localStorage.getItem("parchi.name") ?? "");
+      setFriendsName(localStorage.getItem("parchi.name") ?? "");
     } catch {
-      setName("");
+      setFriendsName("");
     }
   }, []);
 
@@ -68,7 +71,7 @@ function RoomEntry() {
           <button className="stamp stamp-join" onClick={() => setMode("Join")}>
             <LogIn aria-hidden="true" /> Join Room
           </button>
-          <button className="solo-option" onClick={() => setMode("Solo")}>
+          <button className="solo-option" onClick={() => { setSoloName(""); setMode("Solo"); }}>
             <Bot aria-hidden="true" /> Play solo
           </button>
         </div>

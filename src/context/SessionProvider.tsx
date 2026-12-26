@@ -190,7 +190,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const result = await enter(name, roomId, mode);
       try {
-        localStorage.setItem("parchi.name", name.trim());
+        if (mode === "friends") localStorage.setItem("parchi.name", name.trim());
       } catch {
         toast.error("Your name could not be saved on this device");
       }
