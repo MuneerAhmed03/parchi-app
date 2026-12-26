@@ -89,6 +89,45 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .stamp:enabled:hover { background: #ffe89f; }
 .stamp:enabled:active { transform: rotate(-1deg) scale(.97); }
 .stamp:disabled { color: #786c65; border-style: dashed; outline: none; }
+.cover-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 18px 14px;
+  width: min(96%, 450px);
+}
+.cover-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.cover-menu .stamp {
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 12px 3px 8px;
+  font-size: clamp(17px, 5.7cqw, 23px);
+  white-space: nowrap;
+}
+.stamp-primary {
+  background: var(--red);
+  color: #fffdf3;
+  border-color: var(--red);
+  outline-color: var(--red);
+}
+.stamp-primary:enabled:hover { background: #8f2029; }
+.stamp-join { transform: rotate(2deg); color: var(--ink); }
+.solo-option {
+  grid-column: 1 / -1;
+  padding: 4px 18px 0;
+  min-height: 48px;
+  font-size: 1.1em;
+  background: linear-gradient(178deg, transparent 26%, #ffe489 27% 76%, transparent 77%);
+}
+.solo-option:hover { transform: rotate(-2deg); }
 .note {
   width: min(92vw, 430px);
   max-height: 90dvh;
@@ -169,10 +208,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   .game .room-code { font-size: 14px; margin-right: 0; }
 }
 .register { gap: clamp(14px, 3svh, 34px); text-align: center; }
-.attendance, .lobby-actions { display: contents; }
+.lobby-actions { display: flex; flex-direction: column; align-items: center; }
+.lobby-actions p:empty { display: none; }
+.register li b { display: flex; gap: .25em; white-space: nowrap; }
+.register li b span { overflow: hidden; text-overflow: ellipsis; }
+.register .vacant { color: #536887; }
+.register .vacant b { font-weight: 400; }
 .register li {
   display: grid;
-  grid-template-columns: auto 16% 1fr auto;
+  grid-template-columns: auto 16% minmax(0, 1fr) minmax(0, auto);
   align-items: center;
   gap: 3%;
   text-align: left;
@@ -180,8 +224,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   min-height: 81px;
   border-bottom: 1px dashed #183e8866;
 }
+.seat-status {
+  max-width: 34cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
 .register .sticker { width: 100%; }
-.empty-seat { border: 1px dashed; border-radius: 50%; text-align: center; line-height: 2; }
+.empty-seat { width: 72%; max-width: 60px; aspect-ratio: 1; justify-self: center; border: 1px dashed; border-radius: 50%; }
 
 .board { position: relative; flex: 1 0 238px; max-height: 520px; }
 .board > svg {
@@ -332,6 +383,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     font-size: clamp(20px, 1.8vw, 28px);
   }
   .cover-actions .stamp, .lobby-actions .stamp { font-size: inherit; padding-block: 14px 9px; }
+  .cover-menu { gap: 22px; }
+  .cover-menu .stamp { font-size: clamp(17px, 1.65vw, 25px); }
+  .solo-option { font-size: .92em; }
   .cover-actions .sample-hand { display: flex; justify-content: center; margin-bottom: 5dvh; width: 100%; }
   .sample-hand .slip { flex: 0 0 30%; transform: translateY(15%) rotate(-17deg); }
   .sample-hand .slip + .slip { margin-left: -9%; }
@@ -373,11 +427,25 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   .shortcuts { text-align: center; font: 15px var(--font-geist-sans); margin-top: 18px; }
 }
 
-.computer-badge { font: 11px/1.2 var(--font-geist-sans); color: var(--red); }
-.start-now { width: 100%; text-align: center; }
-.start-now p { font-size: .9em; }
 @media (max-width: 959px) {
-  .cover-actions { row-gap: 12px; padding-bottom: 16px; }
-  .start-now .stamp { margin-block: 0; }
-  .computer-badge { font-size: 9px; }
+  .cover-actions { padding-bottom: 12px; }
+  .register { gap: clamp(6px, 1.5dvh, 18px); }
+  .register li {
+    grid-template-columns: auto clamp(44px, 15cqw, 70px) minmax(0, 1fr) auto;
+    min-height: clamp(56px, 10.5dvh, 96px);
+    padding-block: 4px;
+  }
+  .register .vacant { min-height: clamp(46px, 8.5dvh, 78px); }
+  .register .sticker { max-width: none; }
+  .register li b { font-size: clamp(16px, 5.4cqw, 21px); }
+  .seat-status { font-size: clamp(16px, 5cqw, 19px); }
+  .lobby-actions {
+    flex: 1;
+    justify-content: center;
+    gap: clamp(10px, 2dvh, 22px);
+    padding-top: 8px;
+  }
+  .lobby-actions p { font-size: 17px; line-height: 1.3; text-wrap: balance; }
+  .lobby-actions .stamp { width: min(86%, 340px); }
+  .lobby-actions .ink-link { font-size: 16px; }
 }

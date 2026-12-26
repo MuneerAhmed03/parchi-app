@@ -23,7 +23,7 @@ test("solo starts with three labeled computers, returns the turn and resumes aft
   await page.locator("#name").fill("Solo tester");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(/\/lobby$/);
-  await expect(page.locator(".attendance").getByText("Computer", { exact: true })).toHaveCount(3);
+  await expect(page.locator(".attendance").getByRole("img", { name: /computer player/ })).toHaveCount(3);
   await expect(page.getByRole("button", { name: /Share room/ })).toHaveCount(0);
   await fits(page);
   await title(page, "Notebook");
@@ -90,9 +90,18 @@ test("two friends explicitly start with computers and a human disconnect pauses 
     await friend.goto(`/?join=${code}`);
     await friend.locator("#name").fill("Friend");
     await friend.getByRole("dialog").getByRole("button", { name: "Join Room" }).click();
-    await title(host, "Host title");
+    await expect(host.locator(".seat-status")).toHaveText(["Writing…", "Writing…"]);
+    await host.getByRole("button", { name: "Submit Title" }).click();
+    await expect(host.getByRole("dialog")).not.toContainText("Pick a unique title, like Chai or Dosa.");
+    await host.locator("#title").fill("Host title");
+    await host.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(host.locator(".attendance .seat-status").first()).toHaveText("Host title");
+    await expect(friend.locator(".attendance .seat-status").first()).toHaveText("Host title");
+    await expect(host.locator(".seat-status").nth(1)).toHaveText("Writing…");
+    await expect(host.locator(".attendance")).not.toContainText("✓ Ready");
     await expect(host.getByRole("button", { name: "Start now" })).toBeDisabled();
     await title(friend, "Friend title");
+    await expect(host.locator(".attendance .seat-status").nth(1)).toHaveText("Friend title");
     await expect(host.getByRole("button", { name: "Start now" })).toBeEnabled();
     await expect(host.getByText("2 computer players will fill the table.")).toBeVisible();
     await fits(host);

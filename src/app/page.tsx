@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { Bot, LogIn, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useRoom } from "@/context/SessionProvider";
 import HelpModal from "@/components/HelpModal";
@@ -60,9 +61,17 @@ function RoomEntry() {
         <div className="desktop-doodle sample-hand" aria-hidden="true">
           {[0, 1, 2, 3].map((index) => <div key={index} className="slip"><span>Chai</span></div>)}
         </div>
-        <button className="stamp" onClick={() => setMode("Create")}>Create Room</button>
-        <button className="ink-link" onClick={() => setMode("Join")}>Join Room</button>
-        <button className="ink-link" onClick={() => setMode("Solo")}>Play solo</button>
+        <div className="cover-menu">
+          <button className="stamp stamp-primary" onClick={() => setMode("Create")}>
+            <Plus aria-hidden="true" /> Create Room
+          </button>
+          <button className="stamp stamp-join" onClick={() => setMode("Join")}>
+            <LogIn aria-hidden="true" /> Join Room
+          </button>
+          <button className="solo-option" onClick={() => setMode("Solo")}>
+            <Bot aria-hidden="true" /> Play solo
+          </button>
+        </div>
       </div>
       <Dialog open={!!mode} onOpenChange={(open) => !open && setMode(null)}>
         <DialogContent className="note">

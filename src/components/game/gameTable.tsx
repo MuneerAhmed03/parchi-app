@@ -82,9 +82,8 @@ export default function GameTable() {
           return (
             <div key={player.id} data-seat={seat} className={`seat seat-${position}`}
               aria-current={phase === "playing" && seat === currentPlayerIndex}>
-              <Sticker seat={seat} />
+              <Sticker seat={seat} computer={player.kind === "computer"} />
               <span title={player.name}>{seat === playerIndex ? "You" : player.vacant ? "Open" : player.name}</span>
-              {player.kind === "computer" && <small className="computer-badge">Computer</small>}
               <b className="wins" aria-label={`${player.wins} wins`}>{player.wins}</b>
             </div>
           );

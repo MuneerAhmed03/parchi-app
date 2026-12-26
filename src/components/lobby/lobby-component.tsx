@@ -16,11 +16,17 @@ export default function LobbyComponent() {
   const open = 4 - people.length;
   const host = players.find((player) => player.id === snapshot.hostSeatId);
   const amHost = players[playerIndex].id === snapshot.hostSeatId;
-  const waiting = people.filter((player) => !player.isConnected || !player.title);
-  const status = solo ? "Write your slip to begin. Three computer players are ready." :
-    people.length === 4 ? `${ready} of 4 ready · Starts when everyone is ready` :
-    waiting.length ? `${ready} of ${people.length} players ready · Waiting for ${waiting.map((player) => player.name).join(", ")}` :
-    amHost ? "Ready to start, or keep inviting friends." : `Waiting for ${host?.name ?? "the host"} to start`;
+  const submitted = Boolean(players[playerIndex].title);
+  const canFill = !solo && amHost && open > 0 && submitted;
+
+  function status() {
+    if (solo) return "Submit your slip to start.";
+    if (!submitted) return null;
+    if (!open) return `${ready} of 4 ready · Starts automatically`;
+    if (ready < people.length) return `${ready} of ${people.length} ready`;
+    if (!amHost) return `Waiting for ${host?.name ?? "the host"} to start`;
+    return `${open} computer ${open === 1 ? "player will" : "players will"} fill the table.`;
+  }
 
   return (
     <main className="notebook register">
@@ -34,38 +40,37 @@ export default function LobbyComponent() {
           {[0, 1, 2, 3].map((seat) => {
             const player = players[seat];
             const computer = player?.kind === "computer";
-            const label = !player || player.vacant ? "—" : computer ? "Computer" : !player.isConnected ? "Offline" : player.title ? "✓ Ready" : "Writing…";
+            const occupied = player && !player.vacant;
+            const label = occupied && !computer && (player.isConnected ? player.title || "Writing…" : "Offline");
             return (
-              <li key={seat}>
+              <li key={seat} className={occupied ? undefined : "vacant"}>
                 <span className="red">0{seat + 1}.</span>
-                {player && !player.vacant ? <Sticker seat={seat} /> : <span className="empty-seat">?</span>}
-                <b>{player?.vacant ? "Open seat" : player?.name ?? "Open seat"} {seat === playerIndex && "(you)"}</b>
-                <span className="red">{label}</span>
+                {occupied ? <Sticker seat={seat} computer={computer} /> : <span className="empty-seat" aria-hidden="true" />}
+                <b title={player?.name}><span>{occupied ? player.name : "Open seat"}</span>{seat === playerIndex && " (you)"}</b>
+                {label && <span className="red seat-status" title={player.title || undefined}>{label}</span>}
               </li>
             );
           })}
         </ol>
       </section>
       <section className="lobby-actions">
-        <h2 className="desktop-doodle">Your slip</h2>
-        <p role="status">{status}</p>
-        {players[playerIndex].title ? <p>Your title: <b>{players[playerIndex].title}</b></p> : (
+        <h2 className="desktop-doodle">{submitted ? "Your table" : "Your slip"}</h2>
+        {!submitted && (
           <Dialog>
             <DialogTrigger className="stamp">Submit Title</DialogTrigger>
             <DialogContent className="note">
               <DialogTitle>Write your slip</DialogTitle>
               <form onSubmit={(event) => { event.preventDefault(); send({ type: "submit_title", title }); }}>
-                <label htmlFor="title">Pick a unique title, like Chai or Dosa.</label>
-                <input id="title" required maxLength={32} value={title} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
+                <input id="title" aria-label="Slip title" required maxLength={32} value={title} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
                 <button className="stamp" disabled={pending || !title.trim()}>Submit</button>
               </form>
             </DialogContent>
           </Dialog>
         )}
-        {!solo && amHost && people.length < 4 && players[playerIndex].title && <div className="start-now">
+        {canFill && (
           <button className="stamp" disabled={pending || !snapshot.canStart} onClick={() => send({ type: "start_round" })}>Start now</button>
-          <p>{open} computer {open === 1 ? "player will" : "players will"} fill the table.</p>
-        </div>}
+        )}
+        <p role="status">{status()}</p>
         <button className="ink-link" disabled={pending} onClick={leave}>{solo ? "Leave game" : "Leave Room"}</button>
       </section>
     </main>
