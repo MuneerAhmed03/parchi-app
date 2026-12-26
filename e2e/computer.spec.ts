@@ -24,6 +24,7 @@ test("solo starts with three labeled computers, returns the turn and resumes aft
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(/\/lobby$/);
   await expect(page.locator(".attendance").getByRole("img", { name: /computer player/ })).toHaveCount(3);
+  await expect(page.locator(".attendance .seat-status")).toHaveText(["Writing…", "Chai", "Dosa", "Mango"]);
   await expect(page.getByRole("button", { name: /Share room/ })).toHaveCount(0);
   await fits(page);
   await title(page, "Notebook");

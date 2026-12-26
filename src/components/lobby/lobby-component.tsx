@@ -41,7 +41,7 @@ export default function LobbyComponent() {
             const player = players[seat];
             const computer = player?.kind === "computer";
             const occupied = player && !player.vacant;
-            const label = occupied && !computer && (player.isConnected ? player.title || "Writing…" : "Offline");
+            const label = occupied && (computer || player.isConnected ? player.title || "Writing…" : "Offline");
             return (
               <li key={seat} className={occupied ? undefined : "vacant"}>
                 <span className="red">0{seat + 1}.</span>
