@@ -10,51 +10,68 @@ export default function LobbyComponent() {
   const [title, setTitle] = useState("");
   if (!snapshot || snapshot.phase !== "lobby") return null;
   const { players, playerIndex, roomId } = snapshot;
-  const ready = players.filter((player) => player.isConnected && player.title).length;
+  const solo = snapshot.mode === "solo";
+  const people = players.filter((player) => player.kind !== "computer" && !player.vacant);
+  const ready = people.filter((player) => player.isConnected && player.title).length;
+  const open = 4 - people.length;
+  const host = players.find((player) => player.id === snapshot.hostSeatId);
+  const amHost = players[playerIndex].id === snapshot.hostSeatId;
+  const submitted = Boolean(players[playerIndex].title);
+  const canFill = !solo && amHost && open > 0 && submitted;
+
+  function status() {
+    if (solo) return "Submit your slip to start.";
+    if (!submitted) return null;
+    if (!open) return `${ready} of 4 ready · Starts automatically`;
+    if (ready < people.length) return `${ready} of ${people.length} ready`;
+    if (!amHost) return `Waiting for ${host?.name ?? "the host"} to start`;
+    return `${open} computer ${open === 1 ? "player will" : "players will"} fill the table.`;
+  }
 
   return (
     <main className="notebook register">
-      <NotebookHeader roomId={roomId} round={0} />
+      <NotebookHeader roomId={roomId} round={0} solo={solo} />
       <section className="attendance">
-      <div className="flex items-center justify-between gap-2">
-        <h2>Attendance</h2>
-        <Invite roomId={roomId} showRoomCode />
-      </div>
-      <ol>
-        {[0, 1, 2, 3].map((seat) => {
-          const player = players[seat];
-          return (
-            <li key={seat}>
-              <span className="red">0{seat + 1}.</span>
-              {player ? <Sticker seat={seat} /> : <span className="empty-seat">?</span>}
-              <b>{player?.name ?? "Open seat"} {seat === playerIndex && "(you)"}</b>
-              <span className="red">{!player ? "—" : !player.isConnected ? "Offline" : player.title ? "✓ Ready" : "Writing…"}</span>
-            </li>
-          );
-        })}
-      </ol>
+        <div className="flex items-center justify-between gap-2">
+          <h2>{solo ? "Your table" : "Attendance"}</h2>
+          {!solo && <Invite roomId={roomId} showRoomCode />}
+        </div>
+        <ol>
+          {[0, 1, 2, 3].map((seat) => {
+            const player = players[seat];
+            const computer = player?.kind === "computer";
+            const occupied = player && !player.vacant;
+            const label = occupied && (computer || player.isConnected ? player.title || "Writing…" : "Offline");
+            return (
+              <li key={seat} className={occupied ? undefined : "vacant"}>
+                <span className="red">0{seat + 1}.</span>
+                {occupied ? <Sticker seat={seat} computer={computer} /> : <span className="empty-seat" aria-hidden="true" />}
+                <b title={player?.name}><span>{occupied ? player.name : "Open seat"}</span>{seat === playerIndex && " (you)"}</b>
+                {label && <span className="red seat-status" title={player.title || undefined}>{label}</span>}
+              </li>
+            );
+          })}
+        </ol>
       </section>
       <section className="lobby-actions">
-      <h2 className="desktop-doodle">Your slip</h2>
-      <p role="status">{ready} of 4 ready · Starts when everyone is ready</p>
-      {players[playerIndex].title ? <p>Your title: <b>{players[playerIndex].title}</b></p> : (
-        <Dialog>
-          <DialogTrigger className="stamp">Submit Title</DialogTrigger>
-          <DialogContent className="note">
-            <DialogTitle>Write your slip</DialogTitle>
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              send({ type: "submit_title", title });
-            }}>
-              <label htmlFor="title">Pick a unique title, like Chai or Dosa.</label>
-              <input id="title" required maxLength={32} value={title} autoComplete="off"
-                onChange={(event) => setTitle(event.target.value)} />
-              <button className="stamp" disabled={pending || !title.trim()}>Submit</button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
-      <button className="ink-link" disabled={pending} onClick={leave}>Leave Room</button>
+        <h2 className="desktop-doodle">{submitted ? "Your table" : "Your slip"}</h2>
+        {!submitted && (
+          <Dialog>
+            <DialogTrigger className="stamp">Submit Title</DialogTrigger>
+            <DialogContent className="note">
+              <DialogTitle>Write your slip</DialogTitle>
+              <form onSubmit={(event) => { event.preventDefault(); send({ type: "submit_title", title }); }}>
+                <input id="title" aria-label="Slip title" required maxLength={32} value={title} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
+                <button className="stamp" disabled={pending || !title.trim()}>Submit</button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
+        {canFill && (
+          <button className="stamp" disabled={pending || !snapshot.canStart} onClick={() => send({ type: "start_round" })}>Start now</button>
+        )}
+        <p role="status">{status()}</p>
+        <button className="ink-link" disabled={pending} onClick={leave}>{solo ? "Leave game" : "Leave Room"}</button>
       </section>
     </main>
   );
